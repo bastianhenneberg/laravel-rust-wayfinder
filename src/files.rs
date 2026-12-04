@@ -1,8 +1,8 @@
 //! Writing the generated files, and finding those that are out of date or in the way.
 
 use std::collections::BTreeMap;
-use std::fs;
-use std::io;
+use std::fs::{self, OpenOptions};
+use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
 use laravel::ErrorContext as _;
@@ -24,19 +24,13 @@ pub(crate) struct InTheWay {
 }
 
 /// The paths in `dir` that keep the command from writing: a file of your own where a generated
-/// file goes, or a symbolic link on the way to one, which could lead the writing elsewhere.
+/// file or its temporary file goes, or a symbolic link on the way to one, which could lead the
+/// writing elsewhere.
 pub(crate) fn in_the_way(dir: &Path, files: &BTreeMap<PathBuf, String>) -> laravel::Result<Vec<InTheWay>> {
     let mut found = BTreeMap::new();
     for path in files.keys() {
-        let target = dir.join(path);
-        let mut on_the_way = dir.to_path_buf();
-        for component in path.components() {
-            on_the_way.push(component);
-            let Some(metadata) = metadata(&on_the_way)? else { break };
-            if let Some(reason) = obstacle(&on_the_way, &metadata, on_the_way == target) {
-                found.entry(on_the_way.clone()).or_insert(reason);
-                break;
-            }
+        if let Some((path, reason)) = in_the_way_of(dir, path)? {
+            found.entry(path).or_insert(reason);
         }
     }
     Ok(found
@@ -45,10 +39,36 @@ pub(crate) fn in_the_way(dir: &Path, files: &BTreeMap<PathBuf, String>) -> larav
         .collect())
 }
 
+/// The first path that keeps the command from writing `path` in `dir`, and why.
+fn in_the_way_of(dir: &Path, path: &Path) -> laravel::Result<Option<(PathBuf, &'static str)>> {
+    let target = dir.join(path);
+    let mut on_the_way = dir.to_path_buf();
+    for component in path.components() {
+        on_the_way.push(component);
+        let Some(metadata) = metadata(&on_the_way)? else { break };
+        if let Some(reason) = obstacle(&on_the_way, &metadata, on_the_way == target) {
+            return Ok(Some((on_the_way, reason)));
+        }
+    }
+    let temporary = temporary(&target);
+    Ok(metadata(&temporary)?.map(|metadata| {
+        let reason = if metadata.is_symlink() {
+            SYMBOLIC_LINK
+        } else {
+            "where the command puts a file while writing it: left from an interrupted run, or yours"
+        };
+        (temporary, reason)
+    }))
+}
+
+const SYMBOLIC_LINK: &str = "a symbolic link, which the command doesn't write through";
+
 /// Why the command can't write at or through `path`, if it can't.
 fn obstacle(path: &Path, metadata: &fs::Metadata, is_target: bool) -> Option<&'static str> {
     if metadata.is_symlink() {
-        Some("a symbolic link, which the command doesn't write through")
+        Some(SYMBOLIC_LINK)
+    } else if is_target && metadata.is_dir() {
+        Some("a directory where the command writes a file")
     } else if is_target {
         (!starts_with_header(path)).then_some("doesn't start with the line that says the command wrote it")
     } else {
@@ -107,17 +127,28 @@ fn is_current(path: &Path, contents: &str) -> bool {
     fs::read_to_string(path).is_ok_and(|current| current == contents)
 }
 
+/// Where [`write_file`] puts the contents of `path` before they replace it.
+fn temporary(path: &Path) -> PathBuf {
+    let mut temporary = path.as_os_str().to_owned();
+    temporary.push(".wayfinder-tmp");
+    temporary.into()
+}
+
 /// Replace a file in one step, so Vite and `tsc` never see it half written, unless it's already
-/// current. Returns whether it changed.
+/// current. Returns whether it changed. The temporary file must not exist yet, so neither a
+/// file nor a symbolic link there is written to.
 fn write_file(path: &Path, contents: &str) -> io::Result<bool> {
     if is_current(path, contents) {
         return Ok(false);
     }
     let parent = path.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(parent)?;
-    let mut temporary = path.as_os_str().to_owned();
-    temporary.push(".wayfinder-tmp");
-    fs::write(&temporary, contents)?;
+    let temporary = temporary(path);
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temporary)?
+        .write_all(contents.as_bytes())?;
     fs::rename(&temporary, path)?;
     Ok(true)
 }
