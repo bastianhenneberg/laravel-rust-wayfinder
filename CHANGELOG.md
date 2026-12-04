@@ -30,4 +30,6 @@ closed without being merged. They grew inside an application before moving here.
 - Never replaces a file of its own: a file without the header where a generated file goes, or a symbolic
   link on the way to one, stops the command before it writes anything. Directories of your own stay.
 - Warns about an entry in `except` that matches no handler.
+- Drops `_method` from every query, as the framework reads it from the query string too; only `form`
+  adds it.
 - No page types: the draft's typed Inertia props needed changes to the framework.

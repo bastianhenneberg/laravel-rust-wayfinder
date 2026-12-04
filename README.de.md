@@ -144,6 +144,8 @@ update.form(1); // { action: '/users/1?_method=PUT', method: 'post' }
 <form {...update.form(user.id)}>…</form>;
 ```
 
+Die Methode bestimmt allein die Funktion: Ein `_method` in einer Query oder einem Parameter fällt weg, weil das Framework es aus dem Query-String lesen und einen `POST` in eine andere Methode verwandeln würde.
+
 Inertias `<Form>`, `useForm` und `router` nehmen die Funktion selbst: `<Form action={update(user.id)}>`.
 
 ## Ohne Inertia
@@ -192,13 +194,13 @@ Die erzeugten Dateien gehören zu deiner Anwendung: Teste deine Seiten mit ihnen
 ```sh
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
-WAYFINDER_BLESS=1 cargo test --test generate   # tests/fixtures/generated nach einer gewollten Änderung neu schreiben
+WAYFINDER_BLESS=1 cargo test --test generate   # die Fixtures nach einer gewollten Änderung neu schreiben
 npm ci && npm run check && npm test             # die Laufzeit: Typen, Format, Lint, Vitest
 cargo deny check
 scripts/rust-like-ci.sh                         # der Rust-Job der CI mit ihrer Rust-Version, in Docker
 ```
 
-Die Tests brauchen keine Datenbank, keine `.env` und keinen Server.
+Die Tests brauchen keine Datenbank, keine `.env` und keinen Server. `tests/fixtures/route-urls.json` enthält die URLs, die `route!` des Frameworks für rund 400 Aufrufe der Fixture-Routen baut; die Tests der Laufzeit bauen dieselben Aufrufe mit den erzeugten Funktionen und müssen dieselben URLs oder Fehler bekommen.
 
 ## Lizenz
 

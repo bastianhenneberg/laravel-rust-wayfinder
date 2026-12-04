@@ -8,8 +8,9 @@ reused by others, so it is held to library standards, not application standards.
 
 - The crate is the repository root: `src/` (routes → TypeScript → files, and the command), the
   runtime in `resources/js/wayfinder.ts` with its Vitest tests in `resources/js/tests/`, the command's
-  tests in `tests/generate.rs` against the generated fixtures in `tests/fixtures/generated/`
-  (`WAYFINDER_BLESS=1` rewrites them), inner workings in the modules' own tests.
+  tests in `tests/generate.rs` against the generated fixtures in `tests/fixtures/generated/` and the
+  URLs of `route!` in `tests/fixtures/route-urls.json`, which the runtime's tests must build alike
+  (`WAYFINDER_BLESS=1` rewrites both), inner workings in the modules' own tests.
 - `package.json` is tooling only (TypeScript, Vite+): no npm package, the runtime ships in the crate.
 - `.agents/skills/` — agent skills (see Skills below).
 

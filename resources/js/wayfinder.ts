@@ -258,6 +258,9 @@ function build<M extends readonly [Method, ...Method[]]>(
     if (options?.query) {
         appendQuery(query, options.query);
     }
+    // The function says the method: the framework would read `_method` from the query string and turn a `POST`
+    // into another method. Only `form` adds it, for the methods a form can't send.
+    query.delete('_method');
 
     const search = query.toString();
     return `${root}${path}${search ? `?${search}` : ''}`;

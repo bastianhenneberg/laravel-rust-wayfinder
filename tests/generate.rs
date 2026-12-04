@@ -1,6 +1,8 @@
 //! `wayfinder:generate` against an application's route table. The generated files are compared
-//! with `tests/fixtures/generated/actions`, which the runtime's tests import and type-check; run
-//! with `WAYFINDER_BLESS=1` to rewrite them after an intended change.
+//! with `tests/fixtures/generated/actions`, which the runtime's tests import and type-check, and
+//! the URLs `route!` builds for many values with `tests/fixtures/route-urls.json`, which the
+//! runtime's tests build with those files. Run with `WAYFINDER_BLESS=1` to rewrite both after an
+//! intended change.
 
 // Helpers outside `#[test]` count as test code for clippy only inside `cfg(test)`, where they may panic.
 #![cfg(test)]
@@ -13,8 +15,9 @@ use laravel::Application;
 use laravel::crypt::{Cipher, Encrypter};
 use laravel::http::Method;
 use laravel::routing::Router;
-use laravel::testing::MakesConsoleRequests;
+use laravel::testing::{MakesConsoleRequests, MakesHttpRequests};
 use laravel_rust_wayfinder::WayfinderServiceProvider;
+use serde_json::{Value, json};
 
 mod users {
     pub async fn index() {}
@@ -104,6 +107,19 @@ fn routes(route: &mut Router) {
     route.get("/closure", || async { "closure" });
     route.redirect("/old", "/users");
     route.fallback(|| async { laravel::abort(404) });
+}
+
+/// Compares `wanted` with the fixture at `path`, or writes it there with `WAYFINDER_BLESS=1`.
+fn assert_fixture(path: &Path, wanted: &str) {
+    if std::env::var_os("WAYFINDER_BLESS").is_some() {
+        fs::write(path, wanted).unwrap();
+    }
+    assert_eq!(
+        read(path),
+        wanted,
+        "{} is out of date: run with WAYFINDER_BLESS=1",
+        path.display()
+    );
 }
 
 fn app(base_path: &Path, provider: WayfinderServiceProvider) -> Application {
@@ -368,4 +384,194 @@ async fn path_writes_somewhere_else_in_the_application() {
 
     assert!(dir.join("frontend/src/actions/generate/users.ts").exists());
     assert!(dir.join("frontend/src/wayfinder/index.ts").exists());
+}
+
+/// The values the URLs are built with: text the framework encodes, slashes, dots, and the empty
+/// value, which counts as missing.
+const VALUES: &[&str] = &[
+    "1",
+    "ada",
+    "a b",
+    "a/b",
+    "a?b",
+    "a#b",
+    "100%",
+    "%2F",
+    "ünï",
+    "日本",
+    "🦀",
+    ".",
+    "..",
+    "...",
+    "x.y",
+    ".hidden",
+    "it's (fine)!*",
+    "a+b&c=d",
+    "~tilde",
+    "a\\b",
+    "\"q\"",
+    "<>",
+    "[x]",
+    "@:;,$",
+    " ",
+    "\t",
+    "a\nb",
+    "{x}",
+    "-1",
+    "12345678901234567890",
+    "",
+];
+
+/// Wildcard values, whose slashes stay while each segment is encoded.
+const PATHS: &[&str] = &[
+    "docs/read me.txt",
+    "docs/../secret",
+    "/leading",
+    "trailing/",
+    "a//b",
+    "./x",
+    "a/./b",
+    "..",
+    "../..",
+    "%2E%2E/x",
+    "a/%2F/b",
+    "ü/日本",
+];
+
+/// Parameters for one call: none, positional ones, or named ones, where a name that isn't a
+/// placeholder goes to the query string.
+enum Args {
+    None,
+    Positional(Vec<&'static str>),
+    Named(Vec<(&'static str, &'static str)>),
+}
+
+impl Args {
+    fn json(&self) -> Value {
+        match self {
+            Args::None => json!(null),
+            Args::Positional(values) => json!(values),
+            Args::Named(pairs) => pairs
+                .iter()
+                .map(|(name, value)| ((*name).to_owned(), json!(value)))
+                .collect(),
+        }
+    }
+}
+
+/// `route!` for a handler and [`Args`], as the runtime sees the result: a URL relative to the
+/// site's root, `//host/…` on a domain, or the error.
+macro_rules! route_url {
+    ($handler:path, $args:expr) => {{
+        let url = match $args {
+            Args::None => laravel::url::route($handler, ()),
+            Args::Positional(values) => match values.as_slice() {
+                [a] => laravel::url::route($handler, *a),
+                [a, b] => laravel::url::route($handler, (*a, *b)),
+                [a, b, c] => laravel::url::route($handler, (*a, *b, *c)),
+                _ => unreachable!("up to three positional values"),
+            },
+            Args::Named(pairs) => laravel::url::route($handler, pairs.clone()),
+        };
+        url.map(|url| relative(&url))
+    }};
+}
+
+fn relative(url: &str) -> String {
+    let url = url
+        .strip_prefix("http://localhost")
+        .unwrap_or_else(|| url.trim_start_matches("http:"));
+    if url.is_empty() || url.starts_with('?') {
+        format!("/{url}")
+    } else {
+        url.to_owned()
+    }
+}
+
+/// Every call of the comparison and what `route!` made of it, as `tests/fixtures/route-urls.json`.
+fn route_urls() -> String {
+    let mut calls = Vec::new();
+    let mut call = |action: &str, args: &Args, url: laravel::Result<String>| {
+        calls.push(match url {
+            Ok(url) => json!({ "action": action, "args": args.json(), "url": url }),
+            Err(error) => json!({ "action": action, "args": args.json(), "error": error.to_string() }),
+        });
+    };
+
+    for &value in VALUES {
+        let one = Args::Positional(vec![value]);
+        call("users.show", &one, route_url!(users::show, &one));
+        call("profiles.show", &one, route_url!(profiles::show, &one));
+        call("posts.show", &one, route_url!(posts::show, &one));
+        call("packages.show", &one, route_url!(packages::show, &one));
+        call("files.show", &one, route_url!(files::show, &one));
+        call("archive.show", &one, route_url!(archive::show, &one));
+
+        let named = Args::Named(vec![("user", value)]);
+        call("users.show", &named, route_url!(users::show, &named));
+        call("users.update", &named, route_url!(users::update, &named));
+
+        let month = Args::Positional(vec!["2026", value]);
+        call("archive.show", &month, route_url!(archive::show, &month));
+        let team = Args::Named(vec![("team", value), ("member", "1")]);
+        call("teams.show", &team, route_url!(teams::show, &team));
+        let tab = Args::Named(vec![("user", "1"), ("tab", value)]);
+        call("users.show", &tab, route_url!(users::show, &tab));
+        let search = Args::Named(vec![("q", value)]);
+        call("users.index", &search, route_url!(users::index, &search));
+    }
+    for &path in PATHS {
+        let args = Args::Positional(vec![path]);
+        call("files.show", &args, route_url!(files::show, &args));
+    }
+    for args in [
+        Args::None,
+        Args::Positional(vec!["2026", "12"]),
+        Args::Positional(vec!["", "12"]),
+        Args::Positional(vec!["2026", "12", "31"]),
+        Args::Named(vec![("month", "12")]),
+        Args::Named(vec![("year", "2026"), ("extra", "x")]),
+    ] {
+        call("archive.show", &args, route_url!(archive::show, &args));
+    }
+    for args in [
+        Args::None,
+        Args::Positional(vec!["1", "2"]),
+        Args::Named(vec![("other", "1")]),
+    ] {
+        call("users.show", &args, route_url!(users::show, &args));
+    }
+    for args in [
+        Args::Positional(vec!["ACME", "7"]),
+        Args::Positional(vec!["a_b", "7"]),
+        Args::Positional(vec!["acme"]),
+    ] {
+        call("teams.show", &args, route_url!(teams::show, &args));
+    }
+    let page = Args::Named(vec![("page", "2"), ("sort", "a b")]);
+    call("users.index", &page, route_url!(users::index, &page));
+    call("home.show", &Args::None, route_url!(home::show, &Args::None));
+
+    format!("{:#}\n", json!(calls))
+}
+
+#[tokio::test]
+async fn route_urls_are_those_the_runtime_is_compared_with() {
+    let app = Application::configure()
+        .with_config(|config, _| config.app.key = Some(Encrypter::generate_key(Cipher::Aes256Cbc)))
+        .with_routing(|routing, _| {
+            routing.web(|route| {
+                routes(route);
+                route.get("/route-urls", || async { route_urls() });
+            });
+        })
+        .create();
+
+    let response = app.get("/route-urls").await;
+    response.assert_ok();
+
+    assert_fixture(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/route-urls.json"),
+        &response.text(),
+    );
 }

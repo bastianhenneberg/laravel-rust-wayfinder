@@ -16,9 +16,15 @@ export default defineConfig({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        // The fixtures are compared byte for byte with what `wayfinder:generate` writes; the skills CLI writes
-        // the rest.
-        ignorePatterns: ['**/*.md', 'tests/fixtures/generated/actions/**', '.agents/**', 'skills-lock.json'],
+        // The fixtures are compared byte for byte with what `wayfinder:generate` and the Rust tests write; the
+        // skills CLI writes the rest.
+        ignorePatterns: [
+            '**/*.md',
+            'tests/fixtures/generated/actions/**',
+            'tests/fixtures/route-urls.json',
+            '.agents/**',
+            'skills-lock.json',
+        ],
     },
     test: {
         include: ['resources/js/tests/**/*.test.ts'],

@@ -153,6 +153,15 @@ describe('forms', () => {
         });
     });
 
+    it('alone say the method, as the framework reads `_method` from the query string too', () => {
+        expect(update.form(1, { query: { _method: 'DELETE' } })).toEqual({
+            action: '/users/1?_method=PUT',
+            method: 'post',
+        });
+        expect(show.form({ user: 1, _method: 'DELETE' } as never)).toEqual({ action: '/users/1', method: 'get' });
+        expect(update(1, { query: { _method: 'DELETE', tab: 'a' } })).toEqual({ url: '/users/1?tab=a', method: 'put' });
+    });
+
     it('are not offered for a route a form cannot send', () => {
         expect('form' in optionsOnly).toBe(false);
         expect(optionsOnly()).toEqual({ url: '/probe', method: 'options' });

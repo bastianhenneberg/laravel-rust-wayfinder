@@ -1,0 +1,2884 @@
+[
+  {
+    "action": "users.show",
+    "args": [
+      "1"
+    ],
+    "url": "/users/1"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "1"
+    ],
+    "url": "/user-1"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "1"
+    ],
+    "url": "/caf%C3%A9/1"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "1"
+    ],
+    "url": "/packages/1"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "1"
+    ],
+    "url": "/files/1"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "1"
+    ],
+    "url": "/archive/1"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1"
+    },
+    "url": "/users/1"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "1"
+    },
+    "url": "/users/1"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "1"
+    ],
+    "url": "/archive/2026/1"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "1",
+      "member": "1"
+    },
+    "url": "//1.example.com/members/1"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "1"
+    },
+    "url": "/users/1?tab=1"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "1"
+    },
+    "url": "/users?q=1"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "ada"
+    ],
+    "url": "/users/ada"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "ada"
+    ],
+    "url": "/user-ada"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "ada"
+    ],
+    "url": "/caf%C3%A9/ada"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "ada"
+    ],
+    "url": "/packages/ada"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "ada"
+    ],
+    "url": "/files/ada"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "ada"
+    ],
+    "url": "/archive/ada"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "ada"
+    },
+    "url": "/users/ada"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "ada"
+    },
+    "url": "/users/ada"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "ada"
+    ],
+    "url": "/archive/2026/ada"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "ada",
+      "member": "1"
+    },
+    "url": "//ada.example.com/members/1"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "ada"
+    },
+    "url": "/users/1?tab=ada"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "ada"
+    },
+    "url": "/users?q=ada"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "a b"
+    ],
+    "url": "/users/a%20b"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "a b"
+    ],
+    "url": "/user-a%20b"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "a b"
+    ],
+    "url": "/caf%C3%A9/a%20b"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "a b"
+    ],
+    "url": "/packages/a%20b"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "a b"
+    ],
+    "url": "/files/a%20b"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "a b"
+    ],
+    "url": "/archive/a%20b"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "a b"
+    },
+    "url": "/users/a%20b"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "a b"
+    },
+    "url": "/users/a%20b"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "a b"
+    ],
+    "url": "/archive/2026/a%20b"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "a b",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `a b` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "a b"
+    },
+    "url": "/users/1?tab=a+b"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "a b"
+    },
+    "url": "/users?q=a+b"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "a/b"
+    ],
+    "url": "/users/a%2Fb"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "a/b"
+    ],
+    "url": "/user-a%2Fb"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "a/b"
+    ],
+    "url": "/caf%C3%A9/a%2Fb"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "a/b"
+    ],
+    "url": "/packages/a%2Fb"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "a/b"
+    ],
+    "url": "/files/a/b"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "a/b"
+    ],
+    "url": "/archive/a%2Fb"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "a/b"
+    },
+    "url": "/users/a%2Fb"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "a/b"
+    },
+    "url": "/users/a%2Fb"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "a/b"
+    ],
+    "url": "/archive/2026/a%2Fb"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "a/b",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `a/b` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "a/b"
+    },
+    "url": "/users/1?tab=a%2Fb"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "a/b"
+    },
+    "url": "/users?q=a%2Fb"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "a?b"
+    ],
+    "url": "/users/a%3Fb"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "a?b"
+    ],
+    "url": "/user-a%3Fb"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "a?b"
+    ],
+    "url": "/caf%C3%A9/a%3Fb"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "a?b"
+    ],
+    "url": "/packages/a%3Fb"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "a?b"
+    ],
+    "url": "/files/a%3Fb"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "a?b"
+    ],
+    "url": "/archive/a%3Fb"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "a?b"
+    },
+    "url": "/users/a%3Fb"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "a?b"
+    },
+    "url": "/users/a%3Fb"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "a?b"
+    ],
+    "url": "/archive/2026/a%3Fb"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "a?b",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `a?b` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "a?b"
+    },
+    "url": "/users/1?tab=a%3Fb"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "a?b"
+    },
+    "url": "/users?q=a%3Fb"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "a#b"
+    ],
+    "url": "/users/a%23b"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "a#b"
+    ],
+    "url": "/user-a%23b"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "a#b"
+    ],
+    "url": "/caf%C3%A9/a%23b"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "a#b"
+    ],
+    "url": "/packages/a%23b"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "a#b"
+    ],
+    "url": "/files/a%23b"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "a#b"
+    ],
+    "url": "/archive/a%23b"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "a#b"
+    },
+    "url": "/users/a%23b"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "a#b"
+    },
+    "url": "/users/a%23b"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "a#b"
+    ],
+    "url": "/archive/2026/a%23b"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "a#b",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `a#b` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "a#b"
+    },
+    "url": "/users/1?tab=a%23b"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "a#b"
+    },
+    "url": "/users?q=a%23b"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "100%"
+    ],
+    "url": "/users/100%25"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "100%"
+    ],
+    "url": "/user-100%25"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "100%"
+    ],
+    "url": "/caf%C3%A9/100%25"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "100%"
+    ],
+    "url": "/packages/100%25"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "100%"
+    ],
+    "url": "/files/100%25"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "100%"
+    ],
+    "url": "/archive/100%25"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "100%"
+    },
+    "url": "/users/100%25"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "100%"
+    },
+    "url": "/users/100%25"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "100%"
+    ],
+    "url": "/archive/2026/100%25"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "100%",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `100%` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "100%"
+    },
+    "url": "/users/1?tab=100%25"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "100%"
+    },
+    "url": "/users?q=100%25"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "%2F"
+    ],
+    "url": "/users/%252F"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "%2F"
+    ],
+    "url": "/user-%252F"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "%2F"
+    ],
+    "url": "/caf%C3%A9/%252F"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "%2F"
+    ],
+    "url": "/packages/%252F"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "%2F"
+    ],
+    "url": "/files/%252F"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "%2F"
+    ],
+    "url": "/archive/%252F"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "%2F"
+    },
+    "url": "/users/%252F"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "%2F"
+    },
+    "url": "/users/%252F"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "%2F"
+    ],
+    "url": "/archive/2026/%252F"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "%2F",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `%2F` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "%2F"
+    },
+    "url": "/users/1?tab=%252F"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "%2F"
+    },
+    "url": "/users?q=%252F"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "ünï"
+    ],
+    "url": "/users/%C3%BCn%C3%AF"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "ünï"
+    ],
+    "url": "/user-%C3%BCn%C3%AF"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "ünï"
+    ],
+    "url": "/caf%C3%A9/%C3%BCn%C3%AF"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "ünï"
+    ],
+    "url": "/packages/%C3%BCn%C3%AF"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "ünï"
+    ],
+    "url": "/files/%C3%BCn%C3%AF"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "ünï"
+    ],
+    "url": "/archive/%C3%BCn%C3%AF"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "ünï"
+    },
+    "url": "/users/%C3%BCn%C3%AF"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "ünï"
+    },
+    "url": "/users/%C3%BCn%C3%AF"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "ünï"
+    ],
+    "url": "/archive/2026/%C3%BCn%C3%AF"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "ünï",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `ünï` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "ünï"
+    },
+    "url": "/users/1?tab=%C3%BCn%C3%AF"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "ünï"
+    },
+    "url": "/users?q=%C3%BCn%C3%AF"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "日本"
+    ],
+    "url": "/users/%E6%97%A5%E6%9C%AC"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "日本"
+    ],
+    "url": "/user-%E6%97%A5%E6%9C%AC"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "日本"
+    ],
+    "url": "/caf%C3%A9/%E6%97%A5%E6%9C%AC"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "日本"
+    ],
+    "url": "/packages/%E6%97%A5%E6%9C%AC"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "日本"
+    ],
+    "url": "/files/%E6%97%A5%E6%9C%AC"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "日本"
+    ],
+    "url": "/archive/%E6%97%A5%E6%9C%AC"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "日本"
+    },
+    "url": "/users/%E6%97%A5%E6%9C%AC"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "日本"
+    },
+    "url": "/users/%E6%97%A5%E6%9C%AC"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "日本"
+    ],
+    "url": "/archive/2026/%E6%97%A5%E6%9C%AC"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "日本",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `日本` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "日本"
+    },
+    "url": "/users/1?tab=%E6%97%A5%E6%9C%AC"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "日本"
+    },
+    "url": "/users?q=%E6%97%A5%E6%9C%AC"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "🦀"
+    ],
+    "url": "/users/%F0%9F%A6%80"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "🦀"
+    ],
+    "url": "/user-%F0%9F%A6%80"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "🦀"
+    ],
+    "url": "/caf%C3%A9/%F0%9F%A6%80"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "🦀"
+    ],
+    "url": "/packages/%F0%9F%A6%80"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "🦀"
+    ],
+    "url": "/files/%F0%9F%A6%80"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "🦀"
+    ],
+    "url": "/archive/%F0%9F%A6%80"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "🦀"
+    },
+    "url": "/users/%F0%9F%A6%80"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "🦀"
+    },
+    "url": "/users/%F0%9F%A6%80"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "🦀"
+    ],
+    "url": "/archive/2026/%F0%9F%A6%80"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "🦀",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `🦀` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "🦀"
+    },
+    "url": "/users/1?tab=%F0%9F%A6%80"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "🦀"
+    },
+    "url": "/users?q=%F0%9F%A6%80"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "."
+    ],
+    "url": "/users/%2E"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "."
+    ],
+    "url": "/user-%2E"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "."
+    ],
+    "url": "/caf%C3%A9/%2E"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "."
+    ],
+    "url": "/packages/%2E"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "."
+    ],
+    "url": "/files/%2E"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "."
+    ],
+    "url": "/archive/%2E"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "."
+    },
+    "url": "/users/%2E"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "."
+    },
+    "url": "/users/%2E"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "."
+    ],
+    "url": "/archive/2026/%2E"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": ".",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `.` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "."
+    },
+    "url": "/users/1?tab=."
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "."
+    },
+    "url": "/users?q=."
+  },
+  {
+    "action": "users.show",
+    "args": [
+      ".."
+    ],
+    "url": "/users/%2E%2E"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      ".."
+    ],
+    "url": "/user-%2E%2E"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      ".."
+    ],
+    "url": "/caf%C3%A9/%2E%2E"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      ".."
+    ],
+    "url": "/packages/%2E%2E"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      ".."
+    ],
+    "url": "/files/%2E%2E"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      ".."
+    ],
+    "url": "/archive/%2E%2E"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": ".."
+    },
+    "url": "/users/%2E%2E"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": ".."
+    },
+    "url": "/users/%2E%2E"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      ".."
+    ],
+    "url": "/archive/2026/%2E%2E"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "..",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `..` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": ".."
+    },
+    "url": "/users/1?tab=.."
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": ".."
+    },
+    "url": "/users?q=.."
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "..."
+    ],
+    "url": "/users/..."
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "..."
+    ],
+    "url": "/user-..."
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "..."
+    ],
+    "url": "/caf%C3%A9/..."
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "..."
+    ],
+    "url": "/packages/..."
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "..."
+    ],
+    "url": "/files/..."
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "..."
+    ],
+    "url": "/archive/..."
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "..."
+    },
+    "url": "/users/..."
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "..."
+    },
+    "url": "/users/..."
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "..."
+    ],
+    "url": "/archive/2026/..."
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "...",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `...` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "..."
+    },
+    "url": "/users/1?tab=..."
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "..."
+    },
+    "url": "/users?q=..."
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "x.y"
+    ],
+    "url": "/users/x.y"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "x.y"
+    ],
+    "url": "/user-x.y"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "x.y"
+    ],
+    "url": "/caf%C3%A9/x.y"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "x.y"
+    ],
+    "url": "/packages/x.y"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "x.y"
+    ],
+    "url": "/files/x.y"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "x.y"
+    ],
+    "url": "/archive/x.y"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "x.y"
+    },
+    "url": "/users/x.y"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "x.y"
+    },
+    "url": "/users/x.y"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "x.y"
+    ],
+    "url": "/archive/2026/x.y"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "x.y",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `x.y` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "x.y"
+    },
+    "url": "/users/1?tab=x.y"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "x.y"
+    },
+    "url": "/users?q=x.y"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      ".hidden"
+    ],
+    "url": "/users/.hidden"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      ".hidden"
+    ],
+    "url": "/user-.hidden"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      ".hidden"
+    ],
+    "url": "/caf%C3%A9/.hidden"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      ".hidden"
+    ],
+    "url": "/packages/.hidden"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      ".hidden"
+    ],
+    "url": "/files/.hidden"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      ".hidden"
+    ],
+    "url": "/archive/.hidden"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": ".hidden"
+    },
+    "url": "/users/.hidden"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": ".hidden"
+    },
+    "url": "/users/.hidden"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      ".hidden"
+    ],
+    "url": "/archive/2026/.hidden"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": ".hidden",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `.hidden` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": ".hidden"
+    },
+    "url": "/users/1?tab=.hidden"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": ".hidden"
+    },
+    "url": "/users?q=.hidden"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "it's (fine)!*"
+    ],
+    "url": "/users/it%27s%20%28fine%29%21%2A"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "it's (fine)!*"
+    ],
+    "url": "/user-it%27s%20%28fine%29%21%2A"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "it's (fine)!*"
+    ],
+    "url": "/caf%C3%A9/it%27s%20%28fine%29%21%2A"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "it's (fine)!*"
+    ],
+    "url": "/packages/it%27s%20%28fine%29%21%2A"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "it's (fine)!*"
+    ],
+    "url": "/files/it%27s%20%28fine%29%21%2A"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "it's (fine)!*"
+    ],
+    "url": "/archive/it%27s%20%28fine%29%21%2A"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "it's (fine)!*"
+    },
+    "url": "/users/it%27s%20%28fine%29%21%2A"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "it's (fine)!*"
+    },
+    "url": "/users/it%27s%20%28fine%29%21%2A"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "it's (fine)!*"
+    ],
+    "url": "/archive/2026/it%27s%20%28fine%29%21%2A"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "it's (fine)!*",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `it's (fine)!*` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "it's (fine)!*"
+    },
+    "url": "/users/1?tab=it%27s+%28fine%29%21*"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "it's (fine)!*"
+    },
+    "url": "/users?q=it%27s+%28fine%29%21*"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "a+b&c=d"
+    ],
+    "url": "/users/a%2Bb%26c%3Dd"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "a+b&c=d"
+    ],
+    "url": "/user-a%2Bb%26c%3Dd"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "a+b&c=d"
+    ],
+    "url": "/caf%C3%A9/a%2Bb%26c%3Dd"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "a+b&c=d"
+    ],
+    "url": "/packages/a%2Bb%26c%3Dd"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "a+b&c=d"
+    ],
+    "url": "/files/a%2Bb%26c%3Dd"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "a+b&c=d"
+    ],
+    "url": "/archive/a%2Bb%26c%3Dd"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "a+b&c=d"
+    },
+    "url": "/users/a%2Bb%26c%3Dd"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "a+b&c=d"
+    },
+    "url": "/users/a%2Bb%26c%3Dd"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "a+b&c=d"
+    ],
+    "url": "/archive/2026/a%2Bb%26c%3Dd"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "a+b&c=d",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `a+b&c=d` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "a+b&c=d"
+    },
+    "url": "/users/1?tab=a%2Bb%26c%3Dd"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "a+b&c=d"
+    },
+    "url": "/users?q=a%2Bb%26c%3Dd"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "~tilde"
+    ],
+    "url": "/users/~tilde"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "~tilde"
+    ],
+    "url": "/user-~tilde"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "~tilde"
+    ],
+    "url": "/caf%C3%A9/~tilde"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "~tilde"
+    ],
+    "url": "/packages/~tilde"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "~tilde"
+    ],
+    "url": "/files/~tilde"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "~tilde"
+    ],
+    "url": "/archive/~tilde"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "~tilde"
+    },
+    "url": "/users/~tilde"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "~tilde"
+    },
+    "url": "/users/~tilde"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "~tilde"
+    ],
+    "url": "/archive/2026/~tilde"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "~tilde",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `~tilde` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "~tilde"
+    },
+    "url": "/users/1?tab=%7Etilde"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "~tilde"
+    },
+    "url": "/users?q=%7Etilde"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "a\\b"
+    ],
+    "url": "/users/a%5Cb"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "a\\b"
+    ],
+    "url": "/user-a%5Cb"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "a\\b"
+    ],
+    "url": "/caf%C3%A9/a%5Cb"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "a\\b"
+    ],
+    "url": "/packages/a%5Cb"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "a\\b"
+    ],
+    "url": "/files/a%5Cb"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "a\\b"
+    ],
+    "url": "/archive/a%5Cb"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "a\\b"
+    },
+    "url": "/users/a%5Cb"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "a\\b"
+    },
+    "url": "/users/a%5Cb"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "a\\b"
+    ],
+    "url": "/archive/2026/a%5Cb"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "a\\b",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `a\\b` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "a\\b"
+    },
+    "url": "/users/1?tab=a%5Cb"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "a\\b"
+    },
+    "url": "/users?q=a%5Cb"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "\"q\""
+    ],
+    "url": "/users/%22q%22"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "\"q\""
+    ],
+    "url": "/user-%22q%22"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "\"q\""
+    ],
+    "url": "/caf%C3%A9/%22q%22"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "\"q\""
+    ],
+    "url": "/packages/%22q%22"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "\"q\""
+    ],
+    "url": "/files/%22q%22"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "\"q\""
+    ],
+    "url": "/archive/%22q%22"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "\"q\""
+    },
+    "url": "/users/%22q%22"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "\"q\""
+    },
+    "url": "/users/%22q%22"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "\"q\""
+    ],
+    "url": "/archive/2026/%22q%22"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "\"q\"",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `\"q\"` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "\"q\""
+    },
+    "url": "/users/1?tab=%22q%22"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "\"q\""
+    },
+    "url": "/users?q=%22q%22"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "<>"
+    ],
+    "url": "/users/%3C%3E"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "<>"
+    ],
+    "url": "/user-%3C%3E"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "<>"
+    ],
+    "url": "/caf%C3%A9/%3C%3E"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "<>"
+    ],
+    "url": "/packages/%3C%3E"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "<>"
+    ],
+    "url": "/files/%3C%3E"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "<>"
+    ],
+    "url": "/archive/%3C%3E"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "<>"
+    },
+    "url": "/users/%3C%3E"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "<>"
+    },
+    "url": "/users/%3C%3E"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "<>"
+    ],
+    "url": "/archive/2026/%3C%3E"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "<>",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `<>` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "<>"
+    },
+    "url": "/users/1?tab=%3C%3E"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "<>"
+    },
+    "url": "/users?q=%3C%3E"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "[x]"
+    ],
+    "url": "/users/%5Bx%5D"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "[x]"
+    ],
+    "url": "/user-%5Bx%5D"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "[x]"
+    ],
+    "url": "/caf%C3%A9/%5Bx%5D"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "[x]"
+    ],
+    "url": "/packages/%5Bx%5D"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "[x]"
+    ],
+    "url": "/files/%5Bx%5D"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "[x]"
+    ],
+    "url": "/archive/%5Bx%5D"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "[x]"
+    },
+    "url": "/users/%5Bx%5D"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "[x]"
+    },
+    "url": "/users/%5Bx%5D"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "[x]"
+    ],
+    "url": "/archive/2026/%5Bx%5D"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "[x]",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `[x]` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "[x]"
+    },
+    "url": "/users/1?tab=%5Bx%5D"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "[x]"
+    },
+    "url": "/users?q=%5Bx%5D"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "@:;,$"
+    ],
+    "url": "/users/%40%3A%3B%2C%24"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "@:;,$"
+    ],
+    "url": "/user-%40%3A%3B%2C%24"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "@:;,$"
+    ],
+    "url": "/caf%C3%A9/%40%3A%3B%2C%24"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "@:;,$"
+    ],
+    "url": "/packages/%40%3A%3B%2C%24"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "@:;,$"
+    ],
+    "url": "/files/%40%3A%3B%2C%24"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "@:;,$"
+    ],
+    "url": "/archive/%40%3A%3B%2C%24"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "@:;,$"
+    },
+    "url": "/users/%40%3A%3B%2C%24"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "@:;,$"
+    },
+    "url": "/users/%40%3A%3B%2C%24"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "@:;,$"
+    ],
+    "url": "/archive/2026/%40%3A%3B%2C%24"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "@:;,$",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `@:;,$` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "@:;,$"
+    },
+    "url": "/users/1?tab=%40%3A%3B%2C%24"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "@:;,$"
+    },
+    "url": "/users?q=%40%3A%3B%2C%24"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      " "
+    ],
+    "url": "/users/%20"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      " "
+    ],
+    "url": "/user-%20"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      " "
+    ],
+    "url": "/caf%C3%A9/%20"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      " "
+    ],
+    "url": "/packages/%20"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      " "
+    ],
+    "url": "/files/%20"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      " "
+    ],
+    "url": "/archive/%20"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": " "
+    },
+    "url": "/users/%20"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": " "
+    },
+    "url": "/users/%20"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      " "
+    ],
+    "url": "/archive/2026/%20"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": " ",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: ` ` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": " "
+    },
+    "url": "/users/1?tab=+"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": " "
+    },
+    "url": "/users?q=+"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "\t"
+    ],
+    "url": "/users/%09"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "\t"
+    ],
+    "url": "/user-%09"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "\t"
+    ],
+    "url": "/caf%C3%A9/%09"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "\t"
+    ],
+    "url": "/packages/%09"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "\t"
+    ],
+    "url": "/files/%09"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "\t"
+    ],
+    "url": "/archive/%09"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "\t"
+    },
+    "url": "/users/%09"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "\t"
+    },
+    "url": "/users/%09"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "\t"
+    ],
+    "url": "/archive/2026/%09"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "\t",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `\t` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "\t"
+    },
+    "url": "/users/1?tab=%09"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "\t"
+    },
+    "url": "/users?q=%09"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "a\nb"
+    ],
+    "url": "/users/a%0Ab"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "a\nb"
+    ],
+    "url": "/user-a%0Ab"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "a\nb"
+    ],
+    "url": "/caf%C3%A9/a%0Ab"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "a\nb"
+    ],
+    "url": "/packages/a%0Ab"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "a\nb"
+    ],
+    "url": "/files/a%0Ab"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "a\nb"
+    ],
+    "url": "/archive/a%0Ab"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "a\nb"
+    },
+    "url": "/users/a%0Ab"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "a\nb"
+    },
+    "url": "/users/a%0Ab"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "a\nb"
+    ],
+    "url": "/archive/2026/a%0Ab"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "a\nb",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `a\nb` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "a\nb"
+    },
+    "url": "/users/1?tab=a%0Ab"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "a\nb"
+    },
+    "url": "/users?q=a%0Ab"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "{x}"
+    ],
+    "url": "/users/%7Bx%7D"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "{x}"
+    ],
+    "url": "/user-%7Bx%7D"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "{x}"
+    ],
+    "url": "/caf%C3%A9/%7Bx%7D"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "{x}"
+    ],
+    "url": "/packages/%7Bx%7D"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "{x}"
+    ],
+    "url": "/files/%7Bx%7D"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "{x}"
+    ],
+    "url": "/archive/%7Bx%7D"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "{x}"
+    },
+    "url": "/users/%7Bx%7D"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "{x}"
+    },
+    "url": "/users/%7Bx%7D"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "{x}"
+    ],
+    "url": "/archive/2026/%7Bx%7D"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "{x}",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `{x}` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "{x}"
+    },
+    "url": "/users/1?tab=%7Bx%7D"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "{x}"
+    },
+    "url": "/users?q=%7Bx%7D"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "-1"
+    ],
+    "url": "/users/-1"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "-1"
+    ],
+    "url": "/user--1"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "-1"
+    ],
+    "url": "/caf%C3%A9/-1"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "-1"
+    ],
+    "url": "/packages/-1"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "-1"
+    ],
+    "url": "/files/-1"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "-1"
+    ],
+    "url": "/archive/-1"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "-1"
+    },
+    "url": "/users/-1"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "-1"
+    },
+    "url": "/users/-1"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "-1"
+    ],
+    "url": "/archive/2026/-1"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "-1",
+      "member": "1"
+    },
+    "url": "//-1.example.com/members/1"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "-1"
+    },
+    "url": "/users/1?tab=-1"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "-1"
+    },
+    "url": "/users?q=-1"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "12345678901234567890"
+    ],
+    "url": "/users/12345678901234567890"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      "12345678901234567890"
+    ],
+    "url": "/user-12345678901234567890"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      "12345678901234567890"
+    ],
+    "url": "/caf%C3%A9/12345678901234567890"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      "12345678901234567890"
+    ],
+    "url": "/packages/12345678901234567890"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "12345678901234567890"
+    ],
+    "url": "/files/12345678901234567890"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "12345678901234567890"
+    ],
+    "url": "/archive/12345678901234567890"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "12345678901234567890"
+    },
+    "url": "/users/12345678901234567890"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": "12345678901234567890"
+    },
+    "url": "/users/12345678901234567890"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "12345678901234567890"
+    ],
+    "url": "/archive/2026/12345678901234567890"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "12345678901234567890",
+      "member": "1"
+    },
+    "url": "//12345678901234567890.example.com/members/1"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": "12345678901234567890"
+    },
+    "url": "/users/1?tab=12345678901234567890"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": "12345678901234567890"
+    },
+    "url": "/users?q=12345678901234567890"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      ""
+    ],
+    "error": "missing parameter `user` for `generate::users::show` (/users/{user})"
+  },
+  {
+    "action": "profiles.show",
+    "args": [
+      ""
+    ],
+    "error": "missing parameter `id` for `generate::profiles::show` (/user-{id})"
+  },
+  {
+    "action": "posts.show",
+    "args": [
+      ""
+    ],
+    "error": "missing parameter `post` for `generate::posts::show` (/café/{post:slug})"
+  },
+  {
+    "action": "packages.show",
+    "args": [
+      ""
+    ],
+    "error": "missing parameter `package` for `generate::packages::show` (/packages/{package})"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      ""
+    ],
+    "error": "missing parameter `path` for `generate::files::show` (/files/{*path})"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      ""
+    ],
+    "url": "/archive"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": ""
+    },
+    "error": "missing parameter `user` for `generate::users::show` (/users/{user})"
+  },
+  {
+    "action": "users.update",
+    "args": {
+      "user": ""
+    },
+    "error": "missing parameter `user` for `generate::users::update` (/users/{user})"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      ""
+    ],
+    "url": "/archive/2026"
+  },
+  {
+    "action": "teams.show",
+    "args": {
+      "team": "",
+      "member": "1"
+    },
+    "error": "parameter `team` for `generate::teams::show` ({team}.example.com/members/{member}) can't be filled: `` isn't a single host label"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "user": "1",
+      "tab": ""
+    },
+    "url": "/users/1?tab="
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "q": ""
+    },
+    "url": "/users?q="
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "docs/read me.txt"
+    ],
+    "url": "/files/docs/read%20me.txt"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "docs/../secret"
+    ],
+    "url": "/files/docs/%2E%2E/secret"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "/leading"
+    ],
+    "url": "/files//leading"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "trailing/"
+    ],
+    "url": "/files/trailing/"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "a//b"
+    ],
+    "url": "/files/a//b"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "./x"
+    ],
+    "url": "/files/%2E/x"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "a/./b"
+    ],
+    "url": "/files/a/%2E/b"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      ".."
+    ],
+    "url": "/files/%2E%2E"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "../.."
+    ],
+    "url": "/files/%2E%2E/%2E%2E"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "%2E%2E/x"
+    ],
+    "url": "/files/%252E%252E/x"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "a/%2F/b"
+    ],
+    "url": "/files/a/%252F/b"
+  },
+  {
+    "action": "files.show",
+    "args": [
+      "ü/日本"
+    ],
+    "url": "/files/%C3%BC/%E6%97%A5%E6%9C%AC"
+  },
+  {
+    "action": "archive.show",
+    "args": null,
+    "url": "/archive"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "12"
+    ],
+    "url": "/archive/2026/12"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "",
+      "12"
+    ],
+    "error": "parameter `month` for `generate::archive::show` (/archive/{year?}/{month?}) can't be filled while `year` before it is left out"
+  },
+  {
+    "action": "archive.show",
+    "args": [
+      "2026",
+      "12",
+      "31"
+    ],
+    "error": "unused parameter `31` for `generate::archive::show` (/archive/{year?}/{month?})"
+  },
+  {
+    "action": "archive.show",
+    "args": {
+      "month": "12"
+    },
+    "error": "parameter `month` for `generate::archive::show` (/archive/{year?}/{month?}) can't be filled while `year` before it is left out"
+  },
+  {
+    "action": "archive.show",
+    "args": {
+      "year": "2026",
+      "extra": "x"
+    },
+    "url": "/archive/2026?extra=x"
+  },
+  {
+    "action": "users.show",
+    "args": null,
+    "error": "missing parameter `user` for `generate::users::show` (/users/{user})"
+  },
+  {
+    "action": "users.show",
+    "args": [
+      "1",
+      "2"
+    ],
+    "error": "unused parameter `2` for `generate::users::show` (/users/{user})"
+  },
+  {
+    "action": "users.show",
+    "args": {
+      "other": "1"
+    },
+    "error": "missing parameter `user` for `generate::users::show` (/users/{user})"
+  },
+  {
+    "action": "teams.show",
+    "args": [
+      "ACME",
+      "7"
+    ],
+    "url": "//acme.example.com/members/7"
+  },
+  {
+    "action": "teams.show",
+    "args": [
+      "a_b",
+      "7"
+    ],
+    "url": "//a_b.example.com/members/7"
+  },
+  {
+    "action": "teams.show",
+    "args": [
+      "acme"
+    ],
+    "error": "missing parameter `member` for `generate::teams::show` ({team}.example.com/members/{member})"
+  },
+  {
+    "action": "users.index",
+    "args": {
+      "page": "2",
+      "sort": "a b"
+    },
+    "url": "/users?page=2&sort=a+b"
+  },
+  {
+    "action": "home.show",
+    "args": null,
+    "url": "/"
+  }
+]

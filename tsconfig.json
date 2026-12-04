@@ -8,7 +8,8 @@
         "noEmit": true,
         "isolatedModules": true,
         "skipLibCheck": true,
-        "forceConsistentCasingInFileNames": true
+        "forceConsistentCasingInFileNames": true,
+        "resolveJsonModule": true
     },
-    "include": ["resources/js/**/*.ts", "tests/fixtures/generated/**/*.ts", "vite.config.ts"]
+    "include": ["resources/js/**/*.ts", "tests/fixtures/generated/**/*.ts", "tests/fixtures/*.json", "vite.config.ts"]
 }

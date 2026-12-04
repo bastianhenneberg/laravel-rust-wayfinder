@@ -144,6 +144,8 @@ update.form(1); // { action: '/users/1?_method=PUT', method: 'post' }
 <form {...update.form(user.id)}>…</form>;
 ```
 
+The function alone says the method: a `_method` in a query or a parameter is dropped, as the framework would read it from the query string and turn a `POST` into another method.
+
 Inertia's `<Form>`, `useForm` and `router` take the plain function: `<Form action={update(user.id)}>`.
 
 ## Without Inertia
@@ -192,13 +194,13 @@ The generated files are part of your application: test your pages with them as t
 ```sh
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
-WAYFINDER_BLESS=1 cargo test --test generate   # rewrite tests/fixtures/generated after an intended change
+WAYFINDER_BLESS=1 cargo test --test generate   # rewrite the fixtures after an intended change
 npm ci && npm run check && npm test             # the runtime: types, format, lint, Vitest
 cargo deny check
 scripts/rust-like-ci.sh                         # CI's Rust job with the Rust CI pins, in Docker
 ```
 
-Tests need no database, no `.env` and no server.
+Tests need no database, no `.env` and no server. `tests/fixtures/route-urls.json` holds the URLs the framework's `route!` builds for about 400 calls of the fixture routes; the runtime's tests build the same calls with the generated functions and must get the same URLs or errors.
 
 ## License
 
