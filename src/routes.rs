@@ -1,0 +1,340 @@
+//! Which routes of the route table get an action, read from what `route:list` shows of them.
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+
+use laravel::routing::RouteInfo;
+
+use crate::provider::Except;
+
+/// A handler the frontend can link to: its route's methods, URI and domain.
+pub(crate) struct Action {
+    /// The handler's path, such as `app::http::handlers::users::show`.
+    pub(crate) handler: String,
+    /// The handler's module, such as `["app", "http", "handlers", "users"]`.
+    pub(crate) module: Vec<String>,
+    /// The handler's function, such as `show`.
+    pub(crate) function: String,
+    /// Lowercase, the main method first.
+    pub(crate) methods: Vec<&'static str>,
+    pub(crate) uri: String,
+    pub(crate) domain: Option<Domain>,
+    pub(crate) segments: Vec<Segment>,
+}
+
+impl Action {
+    /// The parameters to fill, in the order the framework fills them: the domain's, then the URI's.
+    pub(crate) fn parameters(&self) -> Vec<&Parameter> {
+        let domain = self
+            .domain
+            .iter()
+            .flat_map(|domain| &domain.labels)
+            .filter_map(|label| match label {
+                Label::Text(_) => None,
+                Label::Parameter(parameter) => Some(parameter),
+            });
+        let uri = self.segments.iter().filter_map(|segment| segment.parameter.as_ref());
+        domain.chain(uri).collect()
+    }
+}
+
+/// A route's domain pattern, such as `{team}.example.com`.
+pub(crate) struct Domain {
+    pub(crate) pattern: String,
+    pub(crate) labels: Vec<Label>,
+}
+
+/// A label of a domain: text, or a parameter that fills the whole label.
+pub(crate) enum Label {
+    Text(String),
+    Parameter(Parameter),
+}
+
+/// A segment of a URI: static text, already percent-encoded, then perhaps a parameter, as in
+/// `post-{id}`.
+pub(crate) struct Segment {
+    pub(crate) text: String,
+    pub(crate) parameter: Option<Parameter>,
+}
+
+/// A parameter: `{name}`, the optional `{name?}`, or the wildcard `{*name}` that keeps its
+/// slashes. `{post:slug}` is the parameter `post`.
+pub(crate) struct Parameter {
+    pub(crate) name: String,
+    pub(crate) optional: bool,
+    pub(crate) wildcard: bool,
+}
+
+/// The actions, and what became of the other routes.
+pub(crate) struct Selection {
+    pub(crate) actions: Vec<Action>,
+    /// What the developer should fix: a handler that can't get an action.
+    pub(crate) warnings: Vec<String>,
+    /// Routes that get no action by design, one line per reason.
+    pub(crate) left_out: Vec<String>,
+}
+
+/// Choose the routes that get an action.
+///
+/// Left out: routes without a handler to import (closures, redirects, views, Inertia pages),
+/// handlers whose path isn't a module path (generic ones), handlers in `except`, and routes
+/// that answer every method, as fallbacks do. A handler with more than one URI gets no action
+/// either, as the framework's `route!` can't link to it.
+pub(crate) fn select<'a>(routes: impl IntoIterator<Item = &'a RouteInfo>, except: &Except) -> Selection {
+    let mut by_handler: BTreeMap<&str, Vec<&RouteInfo>> = BTreeMap::new();
+    let mut without_handler = 0;
+    let mut excepted = 0;
+    let mut left_out = Vec::new();
+
+    for route in routes {
+        if !is_path(&route.handler) {
+            if route.handler.contains('<') {
+                left_out.push(format!(
+                    "`{}`: a generic handler has no function to import",
+                    route.handler
+                ));
+            } else {
+                without_handler += 1;
+            }
+        } else if except.contains(&route.handler) {
+            excepted += 1;
+        } else if route.methods.iter().any(|method| method == "ANY") {
+            left_out.push(format!("`{}`: answers every method, as a fallback does", route.handler));
+        } else {
+            by_handler.entry(&route.handler).or_default().push(route);
+        }
+    }
+
+    if excepted > 0 {
+        left_out.insert(
+            0,
+            format!("{excepted} routes of handlers in `except` ({})", except.0.join(", ")),
+        );
+    }
+    if without_handler > 0 {
+        left_out.insert(
+            0,
+            format!("{without_handler} routes without a handler (closures, redirects, views)"),
+        );
+    }
+
+    let mut warnings = Vec::new();
+    let mut actions = Vec::new();
+    for (handler, routes) in by_handler {
+        match action(handler, &routes) {
+            Ok(action) => actions.push(action),
+            Err(warning) => warnings.push(warning),
+        }
+    }
+
+    Selection {
+        actions,
+        warnings,
+        left_out,
+    }
+}
+
+fn action(handler: &str, routes: &[&RouteInfo]) -> Result<Action, String> {
+    let mut destinations: Vec<String> = routes
+        .iter()
+        .map(|route| format!("{}{}", route.domain.as_deref().unwrap_or_default(), route.uri))
+        .collect();
+    destinations.sort_unstable();
+    destinations.dedup();
+    if destinations.len() > 1 {
+        return Err(format!(
+            "`{handler}` handles more than one route ({}), so it has no action: give each its own handler, \
+             or make the others redirects with `route.redirect(..)`.",
+            destinations.join(", ")
+        ));
+    }
+
+    let methods = methods(routes.iter().flat_map(|route| &route.methods));
+    if methods.is_empty() {
+        return Err(format!(
+            "`{handler}` answers only methods a browser can't send, so it has no action."
+        ));
+    }
+
+    let (module, function) = handler.rsplit_once("::").unwrap_or_default();
+    let route = routes[0];
+    Ok(Action {
+        handler: handler.to_owned(),
+        module: module.split("::").map(str::to_owned).collect(),
+        function: function.to_owned(),
+        methods,
+        uri: route.uri.clone(),
+        domain: route.domain.as_deref().map(Domain::parse),
+        segments: route
+            .uri
+            .split('/')
+            .filter(|segment| !segment.is_empty())
+            .map(Segment::parse)
+            .collect(),
+    })
+}
+
+/// Whether a handler is a function in a module, such as `app::users::show`: not a closure's
+/// `{{closure}}`, a generic handler's `serve<app::Tools>`, or a description such as
+/// `view about` or `redirect 302 → /users`.
+fn is_path(handler: &str) -> bool {
+    let is_identifier = |segment: &str| {
+        segment.starts_with(|first: char| first.is_ascii_alphabetic() || first == '_')
+            && segment
+                .chars()
+                .all(|character| character.is_ascii_alphanumeric() || character == '_')
+    };
+    handler.contains("::") && handler.split("::").all(is_identifier)
+}
+
+/// The methods a browser can send, lowercase, the main one first: the first other than `HEAD`.
+fn methods<'a>(registered: impl Iterator<Item = &'a String>) -> Vec<&'static str> {
+    let mut methods: Vec<&'static str> = Vec::new();
+    for method in registered {
+        let name = match method.as_str() {
+            "GET" => "get",
+            "HEAD" => "head",
+            "POST" => "post",
+            "PUT" => "put",
+            "PATCH" => "patch",
+            "DELETE" => "delete",
+            "OPTIONS" => "options",
+            _ => continue,
+        };
+        if !methods.contains(&name) {
+            methods.push(name);
+        }
+    }
+    if let Some(main) = methods.iter().position(|method| *method != "head") {
+        let main = methods.remove(main);
+        methods.insert(0, main);
+    }
+    methods
+}
+
+impl Domain {
+    fn parse(pattern: &str) -> Self {
+        let labels = pattern
+            .split('.')
+            .map(
+                |label| match label.strip_prefix('{').and_then(|label| label.strip_suffix('}')) {
+                    Some(name) => Label::Parameter(Parameter::parse(name)),
+                    None => Label::Text(label.to_owned()),
+                },
+            )
+            .collect();
+        Self {
+            pattern: pattern.to_owned(),
+            labels,
+        }
+    }
+}
+
+impl Segment {
+    /// Parse a segment as the framework does: `{{` and `}}` are literal braces, and a parameter
+    /// ends the segment.
+    fn parse(segment: &str) -> Self {
+        let mut text = String::new();
+        let mut characters = segment.char_indices().peekable();
+        while let Some((index, character)) = characters.next() {
+            match character {
+                '{' | '}' if characters.next_if(|(_, next)| *next == character).is_some() => text.push(character),
+                '{' => {
+                    return Self {
+                        text: encode_text(&text),
+                        parameter: segment[index + 1..].strip_suffix('}').map(Parameter::parse),
+                    };
+                }
+                _ => text.push(character),
+            }
+        }
+        Self {
+            text: encode_text(&text),
+            parameter: None,
+        }
+    }
+}
+
+impl Parameter {
+    fn parse(placeholder: &str) -> Self {
+        let (name, optional) = placeholder
+            .strip_suffix('?')
+            .map_or((placeholder, false), |name| (name, true));
+        let (name, wildcard) = name.strip_prefix('*').map_or((name, false), |name| (name, true));
+        let name = name.split_once(':').map_or(name, |(name, _field)| name);
+        Self {
+            name: name.to_owned(),
+            optional,
+            wildcard,
+        }
+    }
+}
+
+/// Percent-encode a route's static text as the framework does in a URL: control characters,
+/// spaces, non-ASCII, quotes, backticks and `#<>?^{}`, with uppercase hex digits.
+fn encode_text(text: &str) -> String {
+    let mut encoded = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        let needs_encoding = byte <= b' '
+            || byte >= 0x7F
+            || matches!(byte, b'"' | b'#' | b'<' | b'>' | b'?' | b'^' | b'`' | b'{' | b'}');
+        if needs_encoding {
+            let _ = write!(encoded, "%{byte:02X}");
+        } else {
+            encoded.push(char::from(byte));
+        }
+    }
+    encoded
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_functions_in_modules_are_paths() {
+        assert!(is_path("app::http::handlers::users::show"));
+        assert!(!is_path("app::routes::web::routes::{{closure}}"));
+        assert!(!is_path("laravel_rust_mcp::serve<app::Tools>"));
+        assert!(!is_path("view about"));
+        assert!(!is_path("redirect 302 → /users"));
+        assert!(!is_path("show"));
+    }
+
+    #[test]
+    fn the_main_method_comes_first() {
+        let methods = |names: &[&str]| {
+            let names: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
+            super::methods(names.iter())
+        };
+
+        assert_eq!(methods(&["GET", "HEAD"]), ["get", "head"]);
+        assert_eq!(methods(&["HEAD", "GET"]), ["get", "head"]);
+        assert_eq!(methods(&["PUT", "PATCH"]), ["put", "patch"]);
+        assert_eq!(methods(&["TRACE"]), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn segments_are_parsed_as_the_framework_parses_them() {
+        let segment = Segment::parse("{*path?}");
+        let parameter = segment.parameter.unwrap();
+        assert_eq!((segment.text.as_str(), parameter.name.as_str()), ("", "path"));
+        assert!(parameter.optional && parameter.wildcard);
+
+        let segment = Segment::parse("user-{id}");
+        assert_eq!(segment.text, "user-");
+        assert_eq!(segment.parameter.unwrap().name, "id");
+
+        assert_eq!(Segment::parse("{post:slug}").parameter.unwrap().name, "post");
+
+        let literal = Segment::parse("{{literal}}");
+        assert_eq!(literal.text, "%7Bliteral%7D");
+        assert!(literal.parameter.is_none());
+    }
+
+    #[test]
+    fn static_text_is_encoded_as_the_framework_encodes_it() {
+        assert_eq!(encode_text("café menu"), "caf%C3%A9%20menu");
+        assert_eq!(encode_text("a-b.c_d~e!$&'()*+,;=:@"), "a-b.c_d~e!$&'()*+,;=:@");
+    }
+}

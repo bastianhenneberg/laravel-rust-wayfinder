@@ -1,0 +1,23 @@
+{
+    "name": "laravel-rust-wayfinder",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Checks and tests for the TypeScript runtime that laravel-rust-wayfinder writes into an application. Not published to npm: the runtime ships inside the crate.",
+    "type": "module",
+    "scripts": {
+        "test": "vp test",
+        "types:check": "tsc --noEmit",
+        "check": "vp check",
+        "check:fix": "vp check --fix"
+    },
+    "devDependencies": {
+        "typescript": "^7.0.2",
+        "vite-plus": "1.8.0"
+    },
+    "overrides": {
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    },
+    "engines": {
+        "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+    }
+}
