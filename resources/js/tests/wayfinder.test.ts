@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { show as showArchive } from '../../../tests/fixtures/generated/actions/generate/archive';
 import { show as showFile } from '../../../tests/fixtures/generated/actions/generate/files';
+import { show as showHome } from '../../../tests/fixtures/generated/actions/generate/home';
 import { show as showPackage } from '../../../tests/fixtures/generated/actions/generate/packages';
 import { show as showPost } from '../../../tests/fixtures/generated/actions/generate/posts';
 import { optionsOnly } from '../../../tests/fixtures/generated/actions/generate/probes';
@@ -14,6 +15,10 @@ afterEach(() => {
 });
 
 describe('an action', () => {
+    it('links to the root as `/`', () => {
+        expect(showHome()).toEqual({ url: '/', method: 'get' });
+    });
+
     it('is the URL and main method of its route', () => {
         expect(index()).toEqual({ url: '/users', method: 'get' });
         expect(show(1)).toEqual({ url: '/users/1', method: 'get' });
@@ -73,9 +78,17 @@ describe('parameters', () => {
         expect(showArchive.url(2026)).toBe('/archive/2026');
         expect(showArchive.url([2026, 12])).toBe('/archive/2026/12');
         expect(showArchive.url({ year: '' })).toBe('/archive');
+        expect(() => showArchive.url([undefined, 12] as never)).toThrow('Missing parameter `year`');
         expect(() => showArchive.url({ month: 12 } as never)).toThrow(
             'Missing parameter `year` for `generate::archive::show` (/archive/{year?}/{month?})',
         );
+    });
+
+    it('may not outnumber the placeholders, as for the framework', () => {
+        expect(() => show.url(['1', '2'] as never)).toThrow(
+            'Unused parameter `2` for `generate::users::show` (/users/{user})',
+        );
+        expect(() => showArchive.url([2026, 12, 31] as never)).toThrow('Unused parameter `31`');
     });
 
     it('are required, and an empty one counts as missing', () => {

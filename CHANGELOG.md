@@ -24,6 +24,10 @@ closed without being merged. They grew inside an application before moving here.
 - Reads only the framework's public route table (`Application::routes`), so it works with the released
   `laravel-rust` 0.2 rather than a changed framework.
 - Understands `{post:slug}`, which `laravel-rust` 0.2 added.
-- Encodes `.` and `..` parameters as `%2E`, so a link can't leave its route, and treats an empty required
-  parameter as missing, both as the framework's `route!` does.
+- Encodes `.` and `..` parameters as `%2E`, so a link can't leave its route, treats an empty required
+  parameter as missing, and refuses a value more than the route has placeholders, all as the framework's
+  `route!` does.
+- Never replaces a file of its own: a file without the header where a generated file goes, or a symbolic
+  link on the way to one, stops the command before it writes anything. Directories of your own stay.
+- Warns about an entry in `except` that matches no handler.
 - No page types: the draft's typed Inertia props needed changes to the framework.

@@ -14,3 +14,22 @@ mod routes;
 mod typescript;
 
 pub use provider::WayfinderServiceProvider;
+
+/// `count` of `noun`, in the plural unless there is one: `1 route`, `2 routes`.
+fn counted(count: usize, noun: &str) -> String {
+    if count == 1 {
+        format!("1 {noun}")
+    } else {
+        format!("{count} {noun}s")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn one_is_counted_in_the_singular() {
+        assert_eq!(super::counted(1, "route"), "1 route");
+        assert_eq!(super::counted(2, "file"), "2 files");
+        assert_eq!(super::counted(0, "file"), "0 files");
+    }
+}

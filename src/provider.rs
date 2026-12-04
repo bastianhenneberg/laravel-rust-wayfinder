@@ -17,7 +17,7 @@ use crate::command::Generate;
 ///         providers.add(WayfinderServiceProvider::new().except(["app::http::handlers::internal"]));
 ///     });
 /// ```
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct WayfinderServiceProvider {
     except: Vec<String>,
 }
@@ -27,14 +27,13 @@ impl WayfinderServiceProvider {
     /// action: a page never links to them.
     #[must_use]
     pub fn new() -> Self {
-        Self {
-            except: vec!["laravel".to_owned(), "laravel_rust_devtools".to_owned()],
-        }
+        Self::default()
     }
 
     /// Leave out the handlers in these modules, such as `app::http::handlers::internal`, or a
     /// single handler, such as `app::http::handlers::health::show`, in addition to the
-    /// framework's and the developer tools'.
+    /// framework's and the developer tools'. The command warns about one that matches no
+    /// handler, such as a misspelt module.
     #[must_use]
     pub fn except(mut self, modules: impl IntoIterator<Item = impl Into<String>>) -> Self {
         self.except.extend(modules.into_iter().map(Into::into));
@@ -42,29 +41,55 @@ impl WayfinderServiceProvider {
     }
 }
 
-impl Default for WayfinderServiceProvider {
-    fn default() -> Self {
-        Self::new()
+/// Left out in every application: the framework's handlers and the developer tools'.
+const ALWAYS_EXCEPT: [&str; 2] = ["laravel", "laravel_rust_devtools"];
+
+/// The modules and handlers the command leaves out: [`ALWAYS_EXCEPT`], then the application's.
+#[derive(Debug)]
+pub(crate) struct Except {
+    chosen: Vec<String>,
+}
+
+impl Except {
+    pub(crate) fn new(chosen: Vec<String>) -> Self {
+        Self { chosen }
+    }
+
+    pub(crate) fn contains(&self, handler: &str) -> bool {
+        ALWAYS_EXCEPT
+            .into_iter()
+            .chain(self.chosen.iter().map(String::as_str))
+            .any(|module| leaves_out(module, handler))
+    }
+
+    /// Every module and handler left out, for the command's summary.
+    pub(crate) fn all(&self) -> Vec<&str> {
+        ALWAYS_EXCEPT
+            .into_iter()
+            .chain(self.chosen.iter().map(String::as_str))
+            .collect()
+    }
+
+    /// The application's entries that leave out none of these handlers.
+    pub(crate) fn unmatched<'a>(&'a self, handlers: &[&str]) -> Vec<&'a str> {
+        self.chosen
+            .iter()
+            .map(String::as_str)
+            .filter(|module| !handlers.iter().any(|handler| leaves_out(module, handler)))
+            .collect()
     }
 }
 
-/// The modules and handlers [`WayfinderServiceProvider::except`] leaves out, for the command.
-#[derive(Debug)]
-pub(crate) struct Except(pub(crate) Vec<String>);
-
-impl Except {
-    pub(crate) fn contains(&self, handler: &str) -> bool {
-        self.0.iter().any(|module| {
-            handler
-                .strip_prefix(module.as_str())
-                .is_some_and(|rest| rest.is_empty() || rest.starts_with("::"))
-        })
-    }
+/// Whether `module` is `handler` or one of the modules around it.
+fn leaves_out(module: &str, handler: &str) -> bool {
+    handler
+        .strip_prefix(module)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with("::"))
 }
 
 impl ServiceProvider for WayfinderServiceProvider {
     fn register(&self, app: &mut Registrar) {
-        app.instance(Except(self.except.clone()));
+        app.instance(Except::new(self.except.clone()));
         app.commands().add::<Generate>();
     }
 }
@@ -75,11 +100,29 @@ mod tests {
 
     #[test]
     fn a_module_leaves_out_its_handlers_but_not_its_namesakes() {
-        let except = Except(vec!["laravel".to_owned(), "app::handlers::health::show".to_owned()]);
+        let except = Except::new(vec!["app::handlers::health::show".to_owned()]);
 
         assert!(except.contains("laravel::workflow::resume"));
+        assert!(except.contains("laravel_rust_devtools::requests::index"));
         assert!(except.contains("app::handlers::health::show"));
         assert!(!except.contains("laravel_rust_permissions::roles::index"));
         assert!(!except.contains("app::handlers::health::show_all"));
+    }
+
+    #[test]
+    fn an_entry_of_the_application_that_matches_no_handler_is_named() {
+        let except = Except::new(vec![
+            "app::handlers::internal".to_owned(),
+            "app::handlers::intenral".to_owned(),
+        ]);
+
+        assert_eq!(
+            except.unmatched(&["app::handlers::internal::show", "app::handlers::users::index"]),
+            ["app::handlers::intenral"]
+        );
+        assert!(
+            Except::new(Vec::new()).unmatched(&[]).is_empty(),
+            "the defaults are never reported"
+        );
     }
 }

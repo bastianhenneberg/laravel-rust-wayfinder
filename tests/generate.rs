@@ -66,7 +66,18 @@ mod internal {
     pub async fn health() {}
 }
 
+mod home {
+    pub async fn show() {}
+}
+
+mod generic {
+    pub async fn show<T: Default + std::fmt::Debug>() -> String {
+        format!("{:?}", T::default())
+    }
+}
+
 fn routes(route: &mut Router) {
+    route.get("/", home::show);
     route.get("/users", users::index);
     route.get("/users/{user}", users::show);
     route.on(&[Method::PUT, Method::PATCH], "/users/{user}", users::update);
@@ -89,6 +100,7 @@ fn routes(route: &mut Router) {
     route.get("/pages/delete-method", pages::delete_method);
     route.any("/pages/missing", pages::missing);
     route.get("/internal/health", internal::health);
+    route.get("/generic", generic::show::<u8>);
     route.get("/closure", || async { "closure" });
     route.redirect("/old", "/users");
     route.fallback(|| async { laravel::abort(404) });
@@ -118,8 +130,8 @@ struct TempDir(PathBuf);
 impl TempDir {
     fn new() -> Self {
         static COUNT: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!(
-            "laravel-rust-wayfinder-{}-{}",
+        let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
+            "generate-{}-{}",
             std::process::id(),
             COUNT.fetch_add(1, Ordering::Relaxed)
         ));
@@ -172,7 +184,7 @@ async fn an_action_is_generated_for_each_handler_module() {
         .command("wayfinder:generate")
         .await
         .assert_successful()
-        .assert_error_output_contains("Generated the route actions for 12 handlers in resources/js/actions")
+        .assert_error_output_contains("Generated the route actions for 13 handlers in resources/js/actions")
         .assert_error_output_contains("`generate::pages::shared` handles more than one route (/one, /two)")
         .assert_error_output_contains(
             "`generate::pages::showUser` and `generate::pages::show_user` share the TypeScript name `showUser`",
@@ -181,6 +193,7 @@ async fn an_action_is_generated_for_each_handler_module() {
             "`generate::pages::delete` and `generate::pages::delete_method` share the TypeScript name `deleteMethod`",
         )
         .assert_error_output_contains("`generate::pages::missing`: answers every method")
+        .assert_error_output_contains("`generate::generic::show<u8>`: a generic handler has no function to import")
         .assert_error_output_contains("No action for 3 routes without a handler (closures, redirects, views).");
 
     let generated = dir.join("resources/js/actions");
@@ -221,13 +234,27 @@ async fn except_leaves_out_the_handlers_of_a_module() {
         .command("wayfinder:generate")
         .await
         .assert_successful()
-        .assert_error_output_contains("Generated the route actions for 11 handlers")
+        .assert_error_output_contains("Generated the route actions for 12 handlers")
         .assert_error_output_contains(
             "routes of handlers in `except` (laravel, laravel_rust_devtools, generate::internal)",
         );
 
     assert!(!dir.join("resources/js/actions/generate/internal.ts").exists());
     assert!(dir.join("resources/js/actions/generate/users.ts").exists());
+}
+
+#[tokio::test]
+async fn an_entry_in_except_that_matches_no_handler_is_warned_about() {
+    let dir = TempDir::new();
+
+    app(
+        &dir,
+        WayfinderServiceProvider::new().except(["generate::intenral", "generate::users::show"]),
+    )
+    .command("wayfinder:generate")
+    .await
+    .assert_successful()
+    .assert_error_output_contains("`generate::intenral` in `except` matches no handler: is it misspelt?");
 }
 
 #[tokio::test]
@@ -266,14 +293,67 @@ async fn generating_again_changes_only_what_changed_and_keeps_files_of_your_own(
     )
     .unwrap();
     fs::write(actions.join("generate/mine.ts"), "export const mine = 1;\n").unwrap();
+    fs::create_dir_all(actions.join("empty_of_mine")).unwrap();
 
     app.command("wayfinder:generate")
         .await
         .assert_successful()
-        .assert_error_output_contains("0 files changed, 1 removed");
+        .assert_error_output_contains("in resources/js/actions: 0 files changed, 1 removed.");
 
     assert!(!actions.join("generate/gone").exists());
     assert_eq!(read(actions.join("generate/mine.ts")), "export const mine = 1;\n");
+    assert!(actions.join("empty_of_mine").is_dir());
+}
+
+#[tokio::test]
+async fn a_file_of_your_own_where_an_action_goes_stops_the_command_before_it_writes() {
+    let dir = TempDir::new();
+    let app = app(&dir, WayfinderServiceProvider::new());
+    app.command("wayfinder:generate").await.assert_successful();
+
+    let js = dir.join("resources/js");
+    fs::write(js.join("actions/generate/users.ts"), "export const mine = 1;\n").unwrap();
+    fs::write(js.join("wayfinder/index.ts"), "export const runtime = 'mine';\n").unwrap();
+    fs::remove_file(js.join("actions/generate/files.ts")).unwrap();
+
+    for command in ["wayfinder:generate", "wayfinder:generate --check"] {
+        app.command(command)
+            .await
+            .assert_exit_code(1)
+            .assert_error_output_contains(
+                "These paths in resources/js are in the way of the route actions, so nothing was written:",
+            )
+            .assert_output_contains(
+                "resources/js/actions/generate/users.ts: doesn't start with the line that says the command wrote it",
+            )
+            .assert_output_contains("resources/js/wayfinder/index.ts: doesn't start with the line")
+            .assert_output_contains("Move or rename what is yours");
+    }
+
+    assert_eq!(read(js.join("actions/generate/users.ts")), "export const mine = 1;\n");
+    assert_eq!(read(js.join("wayfinder/index.ts")), "export const runtime = 'mine';\n");
+    assert!(!js.join("actions/generate/files.ts").exists());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_symbolic_link_on_the_way_is_not_written_through() {
+    let dir = TempDir::new();
+    let elsewhere = TempDir::new();
+    let actions = dir.join("resources/js/actions");
+    fs::create_dir_all(&actions).unwrap();
+    std::os::unix::fs::symlink(&*elsewhere, actions.join("generate")).unwrap();
+
+    app(&dir, WayfinderServiceProvider::new())
+        .command("wayfinder:generate")
+        .await
+        .assert_exit_code(1)
+        .assert_output_contains(
+            "resources/js/actions/generate: a symbolic link, which the command doesn't write through",
+        );
+
+    assert!(fs::read_dir(&*elsewhere).unwrap().next().is_none());
+    assert!(!dir.join("resources/js/wayfinder").exists());
 }
 
 #[tokio::test]

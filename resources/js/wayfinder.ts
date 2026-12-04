@@ -166,6 +166,11 @@ class Params {
         }
         return value === '' ? undefined : value;
     }
+
+    /** A positional value no placeholder took, which the framework's `route!` refuses as well. */
+    unused(): string | undefined {
+        return this.positional.find((value) => value !== undefined);
+    }
 }
 
 function build<M extends readonly [Method, ...Method[]]>(
@@ -223,6 +228,11 @@ function build<M extends readonly [Method, ...Method[]]>(
 
     if (path === '') {
         path = '/';
+    }
+
+    const unused = params.unused();
+    if (unused !== undefined) {
+        throw new Error(`Unused parameter \`${unused}\` for \`${definition.handler}\` (${definition.uri})`);
     }
 
     // Named parameters that aren't in the URI become the query string, as the framework adds them.

@@ -81,15 +81,16 @@ pub(crate) struct Selection {
 /// that answer every method, as fallbacks do. A handler with more than one URI gets no action
 /// either, as the framework's `route!` can't link to it.
 pub(crate) fn select<'a>(routes: impl IntoIterator<Item = &'a RouteInfo>, except: &Except) -> Selection {
+    let routes: Vec<&RouteInfo> = routes.into_iter().collect();
     let mut by_handler: BTreeMap<&str, Vec<&RouteInfo>> = BTreeMap::new();
     let mut without_handler = 0;
     let mut excepted = 0;
-    let mut left_out = Vec::new();
+    let mut other_reasons = Vec::new();
 
-    for route in routes {
+    for &route in &routes {
         if !is_path(&route.handler) {
             if route.handler.contains('<') {
-                left_out.push(format!(
+                other_reasons.push(format!(
                     "`{}`: a generic handler has no function to import",
                     route.handler
                 ));
@@ -99,33 +100,35 @@ pub(crate) fn select<'a>(routes: impl IntoIterator<Item = &'a RouteInfo>, except
         } else if except.contains(&route.handler) {
             excepted += 1;
         } else if route.methods.iter().any(|method| method == "ANY") {
-            left_out.push(format!("`{}`: answers every method, as a fallback does", route.handler));
+            other_reasons.push(format!("`{}`: answers every method, as a fallback does", route.handler));
         } else {
             by_handler.entry(&route.handler).or_default().push(route);
         }
     }
 
-    if excepted > 0 {
-        left_out.insert(
-            0,
-            format!(
-                "{} of handlers in `except` ({})",
-                routes_count(excepted),
-                except.0.join(", ")
-            ),
-        );
-    }
+    let mut left_out = Vec::new();
     if without_handler > 0 {
-        left_out.insert(
-            0,
-            format!(
-                "{} without a handler (closures, redirects, views)",
-                routes_count(without_handler)
-            ),
-        );
+        left_out.push(format!(
+            "{} without a handler (closures, redirects, views)",
+            crate::counted(without_handler, "route")
+        ));
     }
+    if excepted > 0 {
+        left_out.push(format!(
+            "{} of handlers in `except` ({})",
+            crate::counted(excepted, "route"),
+            except.all().join(", ")
+        ));
+    }
+    left_out.extend(other_reasons);
 
-    let mut warnings = Vec::new();
+    let handlers: Vec<&str> = routes.iter().map(|route| route.handler.as_str()).collect();
+    let mut warnings: Vec<String> = except
+        .unmatched(&handlers)
+        .into_iter()
+        .map(|module| format!("`{module}` in `except` matches no handler: is it misspelt?"))
+        .collect();
+
     let mut actions = Vec::new();
     for (handler, routes) in by_handler {
         match action(handler, &routes) {
@@ -138,14 +141,6 @@ pub(crate) fn select<'a>(routes: impl IntoIterator<Item = &'a RouteInfo>, except
         actions,
         warnings,
         left_out,
-    }
-}
-
-fn routes_count(count: usize) -> String {
-    if count == 1 {
-        "1 route".to_owned()
-    } else {
-        format!("{count} routes")
     }
 }
 
@@ -351,5 +346,7 @@ mod tests {
     fn static_text_is_encoded_as_the_framework_encodes_it() {
         assert_eq!(encode_text("café menu"), "caf%C3%A9%20menu");
         assert_eq!(encode_text("a-b.c_d~e!$&'()*+,;=:@"), "a-b.c_d~e!$&'()*+,;=:@");
+        assert_eq!(encode_text("\"#<>?^`{}"), "%22%23%3C%3E%3F%5E%60%7B%7D");
+        assert_eq!(encode_text("tab\there"), "tab%09here");
     }
 }
