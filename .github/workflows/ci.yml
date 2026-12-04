@@ -139,7 +139,9 @@ jobs:
                   cache: npm
             - run: npm ci
             - run: npm audit
-            - name: Check (types, format, lint)
+            - name: Types
+              run: npm run types:check
+            - name: Check (format, lint)
               run: npm run check
             - name: Test
               run: npm test
