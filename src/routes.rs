@@ -108,13 +108,20 @@ pub(crate) fn select<'a>(routes: impl IntoIterator<Item = &'a RouteInfo>, except
     if excepted > 0 {
         left_out.insert(
             0,
-            format!("{excepted} routes of handlers in `except` ({})", except.0.join(", ")),
+            format!(
+                "{} of handlers in `except` ({})",
+                routes_count(excepted),
+                except.0.join(", ")
+            ),
         );
     }
     if without_handler > 0 {
         left_out.insert(
             0,
-            format!("{without_handler} routes without a handler (closures, redirects, views)"),
+            format!(
+                "{} without a handler (closures, redirects, views)",
+                routes_count(without_handler)
+            ),
         );
     }
 
@@ -131,6 +138,14 @@ pub(crate) fn select<'a>(routes: impl IntoIterator<Item = &'a RouteInfo>, except
         actions,
         warnings,
         left_out,
+    }
+}
+
+fn routes_count(count: usize) -> String {
+    if count == 1 {
+        "1 route".to_owned()
+    } else {
+        format!("{count} routes")
     }
 }
 

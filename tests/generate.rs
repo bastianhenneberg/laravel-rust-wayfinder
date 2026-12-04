@@ -181,7 +181,7 @@ async fn an_action_is_generated_for_each_handler_module() {
             "`generate::pages::delete` and `generate::pages::delete_method` share the TypeScript name `deleteMethod`",
         )
         .assert_error_output_contains("`generate::pages::missing`: answers every method")
-        .assert_error_output_contains("routes without a handler (closures, redirects, views)");
+        .assert_error_output_contains("No action for 3 routes without a handler (closures, redirects, views).");
 
     let generated = dir.join("resources/js/actions");
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/generated/actions");
