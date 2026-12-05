@@ -1,0 +1,5 @@
+error: page props can't be generic: TypeScript needs one type per page
+ --> tests/ui/generic_page.rs:5:13
+  |
+5 | struct Index<T> {
+  |             ^

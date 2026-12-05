@@ -4,15 +4,14 @@
 use std::fmt;
 use std::marker::PhantomData;
 
-use laravel::inertia::{self, IntoProp, Prop, Props};
+use laravel::inertia::{self, IntoProp, Prop};
 use serde::Serialize;
 
-/// An Inertia page and its props, one struct per page. Derive it with `#[derive(Page)]` and name
-/// the page's component with `#[page("..")]`; each field is a prop.
+/// The props of an Inertia page, one struct per page: `#[derive(Page)]` names the page's
+/// component with `#[page("..")]`, and each field is a prop.
 ///
 /// ```
-/// use laravel::inertia;
-/// use laravel_rust_wayfinder::Page;
+/// use laravel::inertia::{self, Page};
 /// use serde::Serialize;
 /// use ts_rs::TS;
 ///
@@ -23,7 +22,7 @@ use serde::Serialize;
 /// }
 ///
 /// /// The users an administrator may edit.
-/// #[derive(Page)]
+/// #[derive(laravel_rust_wayfinder::Page)]
 /// #[page("users/Index")]
 /// struct Index {
 ///     users: Vec<ListedUser>,
@@ -34,30 +33,38 @@ use serde::Serialize;
 ///     super_admins: Option<bool>,
 /// }
 ///
-/// async fn index() -> inertia::Page {
+/// async fn index() -> Page {
 ///     Index { users: Vec::new(), create: "/users/create".to_owned(), super_admins: None }.render()
 /// }
+///
+/// assert_eq!(Index::COMPONENT, "users/Index");
 /// ```
+///
+/// The derive gives the struct three things of its own, so there is no trait to import:
+/// `COMPONENT`, the page's component; `into_props()`, the props as the page receives them; and
+/// `render()`, which renders the page with them.
 ///
 /// Every field's type implements [`Serialize`] and [`ts_rs::TS`], or is a [`Deferred`]. A field
 /// marked `#[page(omit_if_none)]` is an `Option` that is left out of the props when it is `None`,
-/// so TypeScript sees it as optional. Documentation comments carry over to TypeScript.
-pub trait Page: Sized {
-    /// The page's component, as Inertia resolves it, such as `users/Index`.
-    const COMPONENT: &'static str;
+/// so TypeScript sees it as optional. Documentation comments carry over to TypeScript. A page
+/// without props is a unit struct:
+///
+/// ```
+/// use laravel::inertia::Page;
+///
+/// #[derive(laravel_rust_wayfinder::Page)]
+/// #[page("Home")]
+/// struct Home;
+///
+/// async fn show() -> Page {
+///     Home.render()
+/// }
+/// ```
+pub use laravel_rust_wayfinder_macros::Page;
 
-    /// The props, as the page receives them.
-    fn into_props(self) -> Props;
-
-    /// Render the page with these props.
-    fn render(self) -> inertia::Page {
-        inertia::render(Self::COMPONENT, self.into_props())
-    }
-}
-
-/// The props every page receives, from the application's Inertia middleware. Derive it with
-/// `#[derive(SharedProps)]`; `wayfinder:generate` writes their type as `SharedData`. An application
-/// has at most one.
+/// The props every page receives, from the application's Inertia middleware:
+/// `#[derive(SharedProps)]` gives the struct an `into_props()`, and `wayfinder:generate` writes
+/// their type as `SharedData`. An application has at most one.
 ///
 /// ```
 /// use laravel::http::Request;
@@ -82,10 +89,7 @@ pub trait Page: Sized {
 ///     }
 /// }
 /// ```
-pub trait SharedProps {
-    /// The props, as every page receives them.
-    fn into_props(self) -> Props;
-}
+pub use laravel_rust_wayfinder_macros::SharedProps;
 
 /// A prop the page fetches right after its first render, so a slow one doesn't hold up the page:
 /// Inertia's [deferred props](https://inertiajs.com/deferred-props). The page sees it as optional,

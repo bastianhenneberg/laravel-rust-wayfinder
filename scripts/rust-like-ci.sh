@@ -22,7 +22,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
     -v "$root:/work" -w /work \
     -v "$cache/cargo:/cache/cargo" -v "$cache/target:/cache/target" \
     -e CARGO_HOME=/cache/cargo -e CARGO_TARGET_DIR=/cache/target -e CARGO_BUILD_BUILD_DIR=/cache/target \
-    -e HOME=/tmp -e CARGO_TERM_COLOR=always -e CARGO_INCREMENTAL=0 \
+    -e HOME=/tmp -e CARGO_TERM_COLOR=always -e CARGO_INCREMENTAL=0 -e TRYBUILD \
     "$image" bash -euo pipefail -c '
         step() { echo "== $*"; "$@"; }
         rustc --version

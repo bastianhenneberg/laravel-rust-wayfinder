@@ -1,0 +1,5 @@
+error: a deferred prop is never sent first, so `omit_if_none` has nothing to leave out
+ --> tests/ui/omit_if_none_on_deferred.rs:7:13
+  |
+7 |     visits: Deferred<u64>,
+  |             ^^^^^^^^

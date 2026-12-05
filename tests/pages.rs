@@ -35,8 +35,10 @@ enum Status {
 /// When a record was made, which a listed user carries along.
 #[derive(Serialize, TS)]
 struct Stamps {
-    #[ts(type = "string")]
+    #[ts(as = "String")]
     created_at: laravel::time::Timestamp,
+    #[ts(as = "Option<String>")]
+    deleted_at: Option<laravel::time::Timestamp>,
 }
 
 /// A user, as the list shows one.
@@ -59,9 +61,9 @@ struct ListedUser {
     stamps: Stamps,
 }
 
-/// One page of a longer list.
+/// One page of a longer list, named as the generated file once named its own map of pages.
 #[derive(Serialize, TS)]
-struct Paged<T> {
+struct Pages<T> {
     items: Vec<T>,
     total: u64,
 }
@@ -84,13 +86,13 @@ enum Notice {
 #[derive(Page)]
 #[page("users/Index")]
 struct Index {
-    users: Paged<ListedUser>,
+    users: Pages<ListedUser>,
     statuses: Vec<Status>,
     notice: Option<Notice>,
     /// Where the button for a new user leads.
     create: String,
     #[page(omit_if_none)]
-    super_admins: Option<Paged<String>>,
+    super_admins: Option<Pages<String>>,
     activity: Deferred<Vec<String>>,
 }
 
@@ -119,13 +121,14 @@ fn user() -> ListedUser {
         status: Status::OnHold,
         stamps: Stamps {
             created_at: laravel::time::Timestamp::UNIX_EPOCH,
+            deleted_at: None,
         },
     }
 }
 
-fn index(super_admins: Option<Paged<String>>) -> Index {
+fn index(super_admins: Option<Pages<String>>) -> Index {
     Index {
-        users: Paged {
+        users: Pages {
             items: vec![user()],
             total: 1,
         },
@@ -140,16 +143,31 @@ fn index(super_admins: Option<Paged<String>>) -> Index {
     }
 }
 
+/// A handler's module, which imports the framework's `Page` as well as the derive.
 mod handlers {
-    pub async fn users() -> laravel::inertia::Page {
-        laravel_rust_wayfinder::Page::render(super::index(None))
+    use laravel::inertia::Page;
+    use laravel_rust_wayfinder::Page;
+
+    use super::{Pages, index};
+
+    #[derive(Page)]
+    #[page("Home")]
+    pub struct Home;
+
+    pub async fn home() -> Page {
+        Home.render()
     }
 
-    pub async fn super_admins() -> laravel::inertia::Page {
-        laravel_rust_wayfinder::Page::render(super::index(Some(super::Paged {
+    pub async fn users() -> Page {
+        index(None).render()
+    }
+
+    pub async fn super_admins() -> Page {
+        index(Some(Pages {
             items: vec!["Jess".to_owned()],
             total: 1,
-        })))
+        }))
+        .render()
     }
 }
 
@@ -178,6 +196,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 }
 
 fn routes(route: &mut Router) {
+    route.get("/", handlers::home);
     route.get("/users", handlers::users);
     route.get("/super-admins", handlers::super_admins);
 }
@@ -208,7 +227,7 @@ fn app(base_path: &Path) -> Application {
 /// A directory of its own for each test, with a component for each page, removed when the test ends.
 fn with_pages() -> TempDir {
     let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
-    for page in ["users/Index.tsx", "super-admin/Theme.vue"] {
+    for page in ["users/Index.tsx", "super-admin/Theme.vue", "Home.jsx"] {
         let path = dir.path().join("resources/js/pages").join(page);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, "export default function Page() {}\n").unwrap();
@@ -228,7 +247,8 @@ async fn the_props_of_each_page_are_generated() {
         .command("wayfinder:generate")
         .await
         .assert_successful()
-        .assert_error_output_contains("Generated the props of 2 pages in resources/js/wayfinder/pages.ts.");
+        .assert_error_output_contains("Generated the props of 3 pages in resources/js/wayfinder/pages.ts.")
+        .assert_error_output_contains(": 2 files changed, 0 removed.");
 
     let generated = read(dir.path().join("resources/js/wayfinder/pages.ts"));
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/generated/wayfinder/pages.ts");
@@ -254,6 +274,11 @@ async fn check_passes_once_the_props_are_generated_and_fails_when_they_change() 
         .assert_error_output_contains("The route actions and page props in resources/js are out of date");
 
     app.command("wayfinder:generate").await.assert_successful();
+    app.command("wayfinder:generate")
+        .await
+        .assert_successful()
+        .assert_error_output_contains(": 0 files changed, 0 removed.")
+        .assert_error_output_contains("Generated the props of 3 pages in resources/js/wayfinder/pages.ts, unchanged.");
     app.command("wayfinder:generate --check")
         .await
         .assert_successful()
@@ -301,6 +326,7 @@ async fn a_page_renders_its_fields_as_props() {
         .equals("users.items.0.mail", "taylor@example.com")
         .equals("users.items.0.status", "on_hold")
         .equals("users.items.0.created_at", "1970-01-01T00:00:00Z")
+        .equals("users.items.0.deleted_at", serde_json::Value::Null)
         .missing("users.items.0.password_hash")
         .missing("users.items.0.is_super_admin")
         .equals("statuses", serde_json::json!(["active", "on_hold"]))
@@ -325,10 +351,24 @@ async fn an_omitted_prop_is_sent_once_it_has_a_value_and_a_deferred_one_when_ask
         .equals("activity", serde_json::json!(["signed in"]));
 }
 
+#[tokio::test]
+async fn a_page_without_props_is_a_unit_struct() {
+    let dir = with_pages();
+
+    app(dir.path())
+        .get("/")
+        .await
+        .assert_inertia()
+        .component("Home")
+        .equals("name", "Wayfinder")
+        .missing("users");
+}
+
 #[test]
 fn a_page_knows_its_component() {
     assert_eq!(Index::COMPONENT, "users/Index");
-    assert_eq!(<Theme as Page>::COMPONENT, "super-admin/Theme");
+    assert_eq!(Theme::COMPONENT, "super-admin/Theme");
+    assert_eq!(handlers::Home::COMPONENT, "Home");
     let props = Theme {
         r#type: "dark".to_owned(),
     }

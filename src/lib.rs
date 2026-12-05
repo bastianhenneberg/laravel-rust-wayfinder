@@ -15,7 +15,6 @@ mod provider;
 mod routes;
 mod typescript;
 
-pub use laravel_rust_wayfinder_macros::{Page, SharedProps};
 pub use page::{Deferred, Page, SharedProps};
 pub use provider::WayfinderServiceProvider;
 
@@ -23,7 +22,7 @@ pub use provider::WayfinderServiceProvider;
 #[doc(hidden)]
 pub mod __private {
     pub use inventory;
-    pub use laravel::inertia::Props;
+    pub use laravel::inertia::{Page as InertiaPage, Props, render};
 
     pub use crate::page_types::{Fields, Registered};
 }

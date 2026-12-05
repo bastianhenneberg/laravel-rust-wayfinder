@@ -1,0 +1,5 @@
+error: `omit_if_none` leaves out a `None`, so the field must be an `Option<..>`
+ --> tests/ui/omit_if_none_without_option.rs:7:11
+  |
+7 |     name: String,
+  |           ^^^^^^

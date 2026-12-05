@@ -14,16 +14,20 @@ change.
 ### Added
 
 - `#[derive(Page)]` with `#[page("users/Index")]`: a struct per Inertia page, whose fields are its
-  props. `Page::render` renders it, so the component belongs to the type instead of a string.
-  `#[page(omit_if_none)]` leaves out an `Option` that is `None`.
+  props, or a unit struct for a page without props. The derive gives it `COMPONENT`, `into_props()`
+  and `render()` of its own, so the component belongs to the type instead of a string, and no trait
+  clashes with the framework's `laravel::inertia::Page`. `#[page(omit_if_none)]` leaves out an
+  `Option` that is `None`.
 - `Deferred<T>`: a deferred prop as a field, with `group` and `rescue`.
-- `#[derive(SharedProps)]`: the props every page shares, typed as `SharedData`.
+- `#[derive(SharedProps)]`: the props every page shares, with an `into_props()` of their own, typed
+  as `SharedData`.
 - `wayfinder:generate` writes `resources/js/wayfinder/pages.ts` when the application has page
-  structs: a type per page, the types their props use (through ts-rs), `SharedData`, `Pages` and
-  `PageProps<'users/Index'>`. `--check` covers the file.
+  structs: a type per page, the types their props use (through ts-rs), `SharedData`,
+  `PagePropsByComponent` and `PageProps<'users/Index'>`. `--check` covers the file.
 - The command stops, writing nothing, when a page's component has no file under `resources/js/pages`,
-  when two pages share a component, when two types share a TypeScript name, or when there are two
-  `SharedProps`.
+  when two pages share a component, when two types share a TypeScript name, when a type or page is
+  named like what the file declares itself (`PageProps`, `PagePropsByComponent`, `SharedData`), or
+  when there are two `SharedProps`.
 - The derives live in a second crate, `laravel-rust-wayfinder-macros`, released with the same version.
 - New dependencies: `ts-rs` 12 (MIT), `inventory` 0.3 and `serde` 1, the latter two already in every
   framework application; and the framework's `inertia` feature, which new applications have on.
@@ -33,8 +37,11 @@ change.
 - Nothing, to keep 0.1's behaviour. To type a page: `cargo add ts-rs@12`, derive `Serialize` and
   `ts_rs::TS` on the types its props use, give the page a struct with `#[derive(Page)]`, render it
   with `.render()`, and type the component with `PageProps<'..'>` from `@/wayfinder/pages`.
-- Mark `laravel::time::Timestamp` and `laravel::Decimal` fields `#[ts(type = "string")]`: ts-rs
-  supports `jiff` 0.2, the framework uses `jiff` 1.
+- Mark `laravel::time::Timestamp` and `laravel::numeric::Decimal` fields `#[ts(as = "String")]`, or
+  `#[ts(as = "Option<String>")]` for an `Option`: ts-rs supports `jiff` 0.2, the framework uses
+  `jiff` 1. On a page struct itself they don't work; put them in a type of your own.
+- ts-rs is public API: the types your props use implement its `TS`. A new major version of ts-rs
+  comes with a new minor version of this crate.
 
 ### Changed, compared with the draft
 

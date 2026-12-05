@@ -14,6 +14,10 @@ use crate::typescript::{HEADER, comment, property, quote};
 /// The file the page types are written to, relative to the output directory.
 pub(crate) const FILE: &str = "wayfinder/pages.ts";
 
+/// The names the file gives its own types, which no page or type of the application may have.
+/// `SharedData` is taken even without shared props, so adding them later renames nothing.
+const RESERVED: [&str; 3] = ["PageProps", "PagePropsByComponent", "SharedData"];
+
 /// A page or the application's shared props, as the derive macros register them.
 #[doc(hidden)]
 #[derive(Debug)]
@@ -175,6 +179,12 @@ fn render_from<'a>(registered: impl IntoIterator<Item = &'a Registered>) -> Page
     let mut declarations = Vec::new();
     for (component, (registered, fields)) in &pages {
         let name = type_name_of(component);
+        if RESERVED.contains(&name.as_str()) {
+            types.problems.push(format!(
+                "`{}` would be named `{name}`, which the generated file needs for itself: give the page another component",
+                registered.rust_name
+            ));
+        }
         if let Some(earlier) = named.insert(name.clone(), registered.rust_name) {
             types.problems.push(format!(
                 "`{earlier}` and `{}` share the TypeScript name `{name}`: give one page another component",
@@ -195,10 +205,16 @@ fn render_from<'a>(registered: impl IntoIterator<Item = &'a Registered>) -> Page
         named.insert("SharedData".to_owned(), registered.rust_name);
         declarations.push(declaration("SharedData", docs, fields));
     }
-    for (name, rust_name) in &named {
-        if let Some(declared) = types.declared.get(name) {
+    for (name, declared) in &types.declared {
+        if let Some(rust_name) = named.get(name) {
             types.problems.push(format!(
                 "`{rust_name}` and `{}` share the TypeScript name `{name}`: rename the type with `#[ts(rename = \"..\")]`",
+                declared.rust_name
+            ));
+        } else if RESERVED.contains(&name.as_str()) {
+            types.problems.push(format!(
+                "`{}` has the TypeScript name `{name}`, which the generated file needs for itself: rename the type with \
+                 `#[ts(rename = \"..\")]`",
                 declared.rust_name
             ));
         }
@@ -211,13 +227,13 @@ fn render_from<'a>(registered: impl IntoIterator<Item = &'a Registered>) -> Page
     for declaration in declarations {
         let _ = write!(file, "\n{declaration}");
     }
-    file.push_str("\n/** Each page's props, by the page's component. */\nexport type Pages = {\n");
+    file.push_str("\n/** Each page's props, by the page's component. */\nexport type PagePropsByComponent = {\n");
     for component in pages.keys() {
         let _ = writeln!(file, "    {}: {};", quote(component), type_name_of(component));
     }
     file.push_str(
         "};\n\n/** The props of the page `Component`, such as `PageProps<'users/Index'>`. */\n\
-         export type PageProps<Component extends keyof Pages> = Pages[Component];\n",
+         export type PageProps<Component extends keyof PagePropsByComponent> = PagePropsByComponent[Component];\n",
     );
 
     PageTypes {
@@ -458,6 +474,48 @@ mod tests {
                 "`app::users::Index` and `{}` share the TypeScript name `UsersIndex`: rename the type with `#[ts(rename = \"..\")]`",
                 type_name::<UsersIndex>()
             )]
+        );
+    }
+
+    mod pagination {
+        /// A type named like what the file declares itself.
+        #[derive(serde::Serialize, ts_rs::TS)]
+        pub(super) struct PageProps {
+            pub(super) current: u32,
+        }
+    }
+
+    fn reserved_type(fields: &mut Fields<'_>) {
+        fields.add::<pagination::PageProps>("pages", "");
+    }
+
+    #[test]
+    fn a_type_may_not_have_a_name_the_file_needs_for_itself() {
+        let registered = [page("users/Index", "app::users::Index", reserved_type)];
+
+        assert_eq!(
+            render_from(&registered).problems,
+            [format!(
+                "`{}` has the TypeScript name `PageProps`, which the generated file needs for itself: rename the type with \
+                 `#[ts(rename = \"..\")]`",
+                type_name::<pagination::PageProps>()
+            )]
+        );
+    }
+
+    #[test]
+    fn a_page_may_not_have_a_name_the_file_needs_for_itself() {
+        let registered = [
+            page("page-props", "app::PageProps", nothing),
+            page("shared/data", "app::SharedData", nothing),
+        ];
+
+        assert_eq!(
+            render_from(&registered).problems,
+            [
+                "`app::PageProps` would be named `PageProps`, which the generated file needs for itself: give the page another component",
+                "`app::SharedData` would be named `SharedData`, which the generated file needs for itself: give the page another component",
+            ]
         );
     }
 

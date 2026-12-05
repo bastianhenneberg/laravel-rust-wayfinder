@@ -1,0 +1,5 @@
+error: a page has one component
+ --> tests/ui/two_components.rs:5:3
+  |
+5 | #[page("users/List")]
+  |   ^^^^

@@ -1,0 +1,5 @@
+error: unknown option: a field of page props takes `#[page(omit_if_none)]`
+ --> tests/ui/unknown_field_option.rs:6:12
+  |
+6 |     #[page(skip)]
+  |            ^^^^

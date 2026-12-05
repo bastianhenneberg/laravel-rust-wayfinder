@@ -1,0 +1,5 @@
+error: shared props belong to every page: leave out `#[page(..)]`
+ --> tests/ui/shared_props_with_component.rs:4:3
+  |
+4 | #[page("Shared")]
+  |   ^^^^

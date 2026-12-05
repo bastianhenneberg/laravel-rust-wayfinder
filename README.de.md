@@ -155,7 +155,7 @@ Inertias `<Form>`, `useForm` und `router` nehmen die Funktion selbst: `<Form act
 Die Props einer Seite sind ein Struct, eines je Seite. `#[derive(Page)]` nennt die Komponente der Seite, baut ihre Props Feld für Feld und meldet sie für `wayfinder:generate` an:
 
 ```rust,ignore
-use laravel::inertia;
+use laravel::inertia::Page;
 use laravel_rust_wayfinder::Page;
 use serde::Serialize;
 use ts_rs::TS;
@@ -178,16 +178,22 @@ pub struct Index {
     create: String,
 }
 
-pub async fn index() -> laravel::Result<inertia::Page> {
+pub async fn index() -> laravel::Result<Page> {
     let users = Vec::new(); // …
     Ok(Index { users, create: route!(create)? }.render())
 }
 ```
 
+Das Derive gibt dem Struct eigene `COMPONENT`, `into_props()` und `render()`, es gibt also keinen Trait zu importieren, und das Derive steht ohne Konflikt neben dem `Page` des Frameworks: Das eine ist ein Makro, das andere ein Typ. Eine Seite ohne Props ist ein Unit-Struct: `#[derive(Page)] #[page("Home")] struct Home;`.
+
 `wayfinder:generate` schreibt `resources/js/wayfinder/pages.ts`: einen Typ je Seite, benannt nach ihrer Komponente, die Typen, die ihre Props nutzen, und `PageProps`, das die Props einer Seite über ihre Komponente findet:
 
 ```ts
-export type ListedUser = { name: string, email: string, isSuperAdmin?: boolean | null, };
+export type ListedUser = { name: string, email: string, 
+/**
+ * Nur ein Super-Administrator sieht die anderen.
+ */
+is_super_admin?: boolean | null, };
 
 /** Die Benutzer, die ein Administrator bearbeiten darf. */
 export type UsersIndex = {
@@ -209,8 +215,9 @@ Eine Prop, die ein Handler weglässt oder umbenennt, ist ein Compile-Fehler im H
 
 - Jeder Typ mit `Serialize` und `ts_rs::TS`: eigene mit `#[derive(Serialize, TS)]` und die der Standardbibliothek (`String`, Zahlen, `bool`, `Option`, `Vec`, Maps). Die serde-Attribute `rename`, `rename_all`, `skip`, `flatten`, `tag` und `untagged` formen das TypeScript, wie sie das JSON formen.
 - `i64` und `u64` sind `number`, wie JSON sie schickt, nicht `bigint` wie bei ts-rs üblich.
-- Ein Feld mit `skip_serializing_if` ist in TypeScript nur mit `#[serde(default, skip_serializing_if = "..")]` optional; ohne `default` hält ts-rs es für eines, das immer da ist.
-- `laravel::time::Timestamp` und `laravel::Decimal` werden als Text geschickt, haben aber kein eigenes `TS` (ts-rs unterstützt `jiff` 0.2, das Framework nutzt `jiff` 1): Markiere das Feld mit `#[ts(type = "string")]`.
+- Ein Feld mit `skip_serializing_if` ist in TypeScript nur mit `#[serde(default, skip_serializing_if = "..")]` oder `#[ts(optional)]` optional (`#[ts(optional_fields)]` am Struct für alle seine `Option`s); ohne beides hält ts-rs es für eines, das immer da ist.
+- `laravel::time::Timestamp` und `laravel::numeric::Decimal` werden als Text geschickt, haben aber kein eigenes `TS` (ts-rs unterstützt `jiff` 0.2, das Framework nutzt `jiff` 1). In einem eigenen Typ markierst du das Feld mit `#[ts(as = "String")]`, bei einem `Option<Timestamp>` mit `#[ts(as = "Option<String>")]`: Der Compiler prüft den genannten Typ, und `null` bleibt im TypeScript. Direkt an einem Seiten-Struct gehen sie nicht, weil `#[derive(Page)]` kein `#[ts(..)]` nimmt: Leg sie in einen eigenen Typ, oder schick sie formatiert als `String`.
+- ts-rs folgt nicht jedem serde-Attribut und schreibt dann ohne Warnung TypeScript, das nicht zum JSON passt: `#[serde(skip_serializing)]` (das Feld bleibt), `#[serde(rename(serialize = ".."))]` (der alte Name bleibt), `#[serde(serialize_with = "..")]` oder `with` (der eigene Typ des Feldes), `#[serde(into = "..")]` (die Felder des Structs). Sag ts-rs dasselbe: `#[ts(skip)]`, `#[ts(rename = "..")]`, `#[ts(as = "..")]`.
 - `#[page(omit_if_none)]` an einem `Option<T>` lässt die Prop weg, wenn sie `None` ist, für eine Prop, die nur manche Benutzer sehen dürfen; die Seite bekommt `name?: T`.
 - `Deferred<T>` wird gleich nach dem ersten Rendern geholt, wie Inertias Deferred Props; die Seite bekommt `name?: T`, bis es da ist:
 
@@ -261,11 +268,13 @@ declare module '@inertiajs/core' {
 
 ### Namen
 
-Zwei Typen mit einem TypeScript-Namen, zwei Seiten mit einer Komponente oder zwei `SharedProps` halten den Befehl an, bevor er schreibt, und er nennt beide. Einen Typ benennst du mit `#[ts(rename = "..")]` um.
+Zwei Typen mit einem TypeScript-Namen, zwei Seiten mit einer Komponente oder zwei `SharedProps` halten den Befehl an, bevor er schreibt, und er nennt beide. Ebenso ein Typ oder eine Seite, die heißt wie das, was die Datei selbst deklariert: `PageProps`, `PagePropsByComponent` und `SharedData`. Einen Typ benennst du mit `#[ts(rename = "..")]` um.
 
 ### Warum ein Struct, und warum ts-rs
 
 `props! {}` baut Props ohne Typ, also kann nichts sie beschreiben. Ein Struct beschreibt sie, und ein serialisierbares Struct ließe sich auch so rendern – dann bliebe die Komponente aber ein String, und kein Feld könnte nachgeladen werden. `#[derive(Page)]` baut die Props deshalb Feld für Feld. Das TypeScript der Typen, die die Props nutzen, kommt von [ts-rs](https://github.com/Aleph-Alpha/ts-rs), der verbreitetsten Crate dafür, stabil und MIT-lizenziert; diese Crate schreibt nur die Seitentypen, `SharedData` und `PageProps`.
+
+ts-rs gehört zur öffentlichen API dieser Crate: Die Typen deiner Props implementieren sein `TS`, eine neue Hauptversion von ts-rs kommt also mit einer neuen Minor-Version dieser Crate.
 
 Der Wayfinder-Entwurf des Frameworks selbst ([laravel/rust-framework#631](https://github.com/laravel/rust-framework/pull/631), offen) typisiert Modelle, Enums und Formulareingaben mit einem eigenen `#[derive(Wayfinder)]`, Seiten-Props aber noch nicht. Das Struct je Seite ist der Teil, der bleibt, wenn eine Anwendung dorthin wechselt: Nur das Derive an den Typen ihrer Props ändert sich.
 
@@ -317,6 +326,7 @@ Die erzeugten Dateien gehören zu deiner Anwendung: Teste deine Seiten mit ihnen
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 WAYFINDER_BLESS=1 cargo test --test generate --test pages   # die Fixtures nach einer gewollten Änderung neu schreiben
+TRYBUILD=overwrite scripts/rust-like-ci.sh                  # die erwarteten Fehler der Derives neu schreiben, mit der Rust-Version der CI
 npm ci && npm run check && npm test             # die Laufzeit: Typen, Format, Lint, Vitest
 cargo deny check
 scripts/rust-like-ci.sh                         # der Rust-Job der CI mit ihrer Rust-Version, in Docker

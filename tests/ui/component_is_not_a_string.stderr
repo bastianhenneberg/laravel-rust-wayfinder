@@ -1,0 +1,5 @@
+error: name the page's component: `#[page("users/Index")]`
+ --> tests/ui/component_is_not_a_string.rs:4:8
+  |
+4 | #[page(users::Index)]
+  |        ^^^^^

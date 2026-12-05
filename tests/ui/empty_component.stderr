@@ -1,0 +1,5 @@
+error: the component can't be empty
+ --> tests/ui/empty_component.rs:4:8
+  |
+4 | #[page(" ")]
+  |        ^^^

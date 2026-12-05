@@ -1,11 +1,16 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import type { PageProps, Pages, SharedData, UsersIndex } from '../../../tests/fixtures/generated/wayfinder/pages';
+import type {
+    PageProps,
+    PagePropsByComponent,
+    SharedData,
+    UsersIndex,
+} from '../../../tests/fixtures/generated/wayfinder/pages';
 
 describe('the page props', () => {
     it('are found by the page component', () => {
         expectTypeOf<PageProps<'users/Index'>>().toEqualTypeOf<UsersIndex>();
-        expectTypeOf<keyof Pages>().toEqualTypeOf<'super-admin/Theme' | 'users/Index'>();
+        expectTypeOf<keyof PagePropsByComponent>().toEqualTypeOf<'Home' | 'super-admin/Theme' | 'users/Index'>();
     });
 
     it('follow the JSON the handler sends', () => {
@@ -21,6 +26,7 @@ describe('the page props', () => {
         expectTypeOf<UsersIndex['activity']>().toEqualTypeOf<Array<string> | undefined>();
         expectTypeOf<UsersIndex['notice']>().not.toBeUndefined();
         expectTypeOf<SharedData['user']>().toBeNullable();
+        expectTypeOf<UsersIndex['users']['items'][number]['deleted_at']>().toEqualTypeOf<string | null>();
     });
 
     it('refuse a component that has no page', () => {

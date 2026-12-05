@@ -8,7 +8,7 @@ export type ListedUser = { id: number, displayName: string, mail: string, avatar
 /**
  * Only for super administrators.
  */
-isSuperAdmin?: boolean | null, status: Status, created_at: string, };
+isSuperAdmin?: boolean | null, status: Status, created_at: string, deleted_at: string | null, };
 
 /**
  * A notice above the list.
@@ -16,14 +16,18 @@ isSuperAdmin?: boolean | null, status: Status, created_at: string, };
 export type Notice = { "type": "info", text: string, } | { "type": "warning", text: string, until: string, };
 
 /**
- * One page of a longer list.
+ * One page of a longer list, named as the generated file once named its own map of pages.
  */
-export type Paged<T> = { items: Array<T>, total: number, };
+export type Pages<T> = { items: Array<T>, total: number, };
 
 /**
  * Whether an account may sign in.
  */
 export type Status = "active" | "on_hold";
+
+/** The props of the page `Home`. */
+export type Home = {
+};
 
 /** The props of the page `super-admin/Theme`. */
 export type SuperAdminTheme = {
@@ -32,12 +36,12 @@ export type SuperAdminTheme = {
 
 /** The users an administrator may edit. */
 export type UsersIndex = {
-    users: Paged<ListedUser>;
+    users: Pages<ListedUser>;
     statuses: Array<Status>;
     notice: Notice | null;
     /** Where the button for a new user leads. */
     create: string;
-    super_admins?: Paged<string>;
+    super_admins?: Pages<string>;
     activity?: Array<string>;
 };
 
@@ -49,10 +53,11 @@ export type SharedData = {
 };
 
 /** Each page's props, by the page's component. */
-export type Pages = {
+export type PagePropsByComponent = {
+    'Home': Home;
     'super-admin/Theme': SuperAdminTheme;
     'users/Index': UsersIndex;
 };
 
 /** The props of the page `Component`, such as `PageProps<'users/Index'>`. */
-export type PageProps<Component extends keyof Pages> = Pages[Component];
+export type PageProps<Component extends keyof PagePropsByComponent> = PagePropsByComponent[Component];

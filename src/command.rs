@@ -6,8 +6,9 @@ use laravel::Application;
 use laravel::console::{Console, clap};
 use laravel::container::Inject;
 
+use crate::page_types::{self, PageTypes};
 use crate::provider::Except;
-use crate::{files, page_types, routes, typescript};
+use crate::{files, routes, typescript};
 
 /// Generate a TypeScript action for each handler, in `actions/`, the runtime they share, in
 /// `wayfinder/index.ts`, and the props of each page, in `wayfinder/pages.ts`.
@@ -36,26 +37,7 @@ impl Generate {
             console.warn(warning.to_string());
         }
 
-        if !pages.problems.is_empty() {
-            console.error("The page props can't be generated, so nothing was written:");
-            for problem in &pages.problems {
-                console.line(problem);
-            }
-            return Ok(1);
-        }
-        let pages_dir = dir.join("pages");
-        let components = pages.components.clone();
-        let without_page =
-            laravel::task::spawn_blocking(move || page_types::without_page(&pages_dir, &components)).await?;
-        if !without_page.is_empty() {
-            console.error(format!(
-                "These pages have no component in {}, so nothing was written:",
-                self.path.join("pages").display()
-            ));
-            for (component, rust_name) in without_page {
-                console.line(format!("`{component}`, rendered by `{rust_name}`"));
-            }
-            console.line("Correct the component in `#[page(..)]`, or create the page.");
+        if stopped_by_pages(&pages, &dir, &self.path, console).await? {
             return Ok(1);
         }
 
@@ -112,22 +94,51 @@ impl Generate {
         for reason in &selection.left_out {
             console.info(format!("No action for {reason}."));
         }
+        let pages_file = dir.join(page_types::FILE);
+        let pages_changed = written.changed.contains(&pages_file);
         console.success(format!(
             "Generated the route actions for {} in {}: {} changed, {} removed.",
             crate::counted(rendered.actions, "handler"),
             self.path.join("actions").display(),
-            crate::counted(written.changed.len(), "file"),
+            crate::counted(written.changed.len() - usize::from(pages_changed), "file"),
             written.removed.len()
         ));
         if !pages.components.is_empty() {
             console.success(format!(
-                "Generated the props of {} in {}.",
+                "Generated the props of {} in {}{}.",
                 crate::counted(pages.components.len(), "page"),
-                self.path.join(page_types::FILE).display()
+                self.path.join(page_types::FILE).display(),
+                if pages_changed { "" } else { ", unchanged" }
             ));
         }
         Ok(0)
     }
+}
+
+/// Whether the page props can't be generated, as `console` then says: nothing may be written.
+async fn stopped_by_pages(pages: &PageTypes, dir: &Path, path: &Path, console: &mut Console) -> laravel::Result<bool> {
+    if !pages.problems.is_empty() {
+        console.error("The page props can't be generated, so nothing was written:");
+        for problem in &pages.problems {
+            console.line(problem);
+        }
+        return Ok(true);
+    }
+    let pages_dir = dir.join("pages");
+    let components = pages.components.clone();
+    let without_page = laravel::task::spawn_blocking(move || page_types::without_page(&pages_dir, &components)).await?;
+    if without_page.is_empty() {
+        return Ok(false);
+    }
+    console.error(format!(
+        "These pages have no component in {}, so nothing was written:",
+        path.join("pages").display()
+    ));
+    for (component, rust_name) in without_page {
+        console.line(format!("`{component}`, rendered by `{rust_name}`"));
+    }
+    console.line("Correct the component in `#[page(..)]`, or create the page.");
+    Ok(true)
 }
 
 /// Run file work off the async runtime.

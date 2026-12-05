@@ -1,10 +1,11 @@
 //! The derive macros of [`laravel-rust-wayfinder`](https://crates.io/crates/laravel-rust-wayfinder).
 //! Use them through that crate, as `laravel_rust_wayfinder::Page` and
 //! `laravel_rust_wayfinder::SharedProps`; their documentation is there.
+#![warn(missing_docs)]
 
 use proc_macro::TokenStream;
 use proc_macro2::{Span, TokenStream as TokenStream2};
-use quote::quote;
+use quote::{quote, quote_spanned};
 use syn::spanned::Spanned as _;
 use syn::{Attribute, Data, DeriveInput, Expr, ExprLit, Fields, GenericArgument, Lit, LitStr, PathArguments, Type};
 
@@ -42,6 +43,8 @@ enum Sent {
 
 struct Field {
     ident: syn::Ident,
+    /// Where an error about the field's type points.
+    span: Span,
     name: String,
     /// The type the page receives once the prop is there.
     ty: Type,
@@ -59,39 +62,57 @@ fn expand(input: TokenStream2, kind: Kind) -> syn::Result<TokenStream2> {
     }
     let Data::Struct(data) = &input.data else {
         return Err(syn::Error::new(
-            Span::call_site(),
-            "page props must be a struct with named fields",
+            input.ident.span(),
+            "page props must be a struct with named fields, or a unit struct for a page without props",
         ));
     };
-    let Fields::Named(named) = &data.fields else {
-        return Err(syn::Error::new(
-            data.fields.span(),
-            "page props must be a struct with named fields",
-        ));
+    let fields = match &data.fields {
+        Fields::Named(named) => named.named.iter().map(field).collect::<syn::Result<Vec<_>>>()?,
+        Fields::Unit => Vec::new(),
+        Fields::Unnamed(_) => {
+            return Err(syn::Error::new(
+                data.fields.span(),
+                "page props must be a struct with named fields, or a unit struct for a page without props",
+            ));
+        }
     };
     let component = component(&input.attrs, kind)?;
-    let fields = named.named.iter().map(field).collect::<syn::Result<Vec<_>>>()?;
 
     let ident = &input.ident;
+    let vis = &input.vis;
     let private = quote!(::laravel_rust_wayfinder::__private);
     let inserts = fields.iter().map(|field| {
         let (ident, name) = (&field.ident, &field.name);
         match field.sent {
-            Sent::WhenSome => quote! {
+            Sent::WhenSome => quote_spanned! {field.span=>
                 if let ::core::option::Option::Some(value) = self.#ident {
                     props.insert(#name, value);
                 }
             },
-            Sent::Always | Sent::Deferred => quote! { props.insert(#name, self.#ident); },
+            Sent::Always | Sent::Deferred => quote_spanned! {field.span=> props.insert(#name, self.#ident); },
         }
     });
     let described = fields.iter().map(|field| {
         let (name, ty, docs) = (&field.name, &field.ty, &field.docs);
         match field.sent {
-            Sent::Always => quote! { fields.add::<#ty>(#name, #docs); },
-            Sent::WhenSome | Sent::Deferred => quote! { fields.add_optional::<#ty>(#name, #docs); },
+            Sent::Always => quote_spanned! {field.span=> fields.add::<#ty>(#name, #docs); },
+            Sent::WhenSome | Sent::Deferred => quote_spanned! {field.span=> fields.add_optional::<#ty>(#name, #docs); },
         }
     });
+    let new_props = if fields.is_empty() {
+        quote!(let props = #private::Props::new();)
+    } else {
+        quote!(let mut props = #private::Props::new();)
+    };
+    let into_props = quote! {
+        /// The props, as the page receives them.
+        #[must_use]
+        #vis fn into_props(self) -> #private::Props {
+            #new_props
+            #(#inserts)*
+            props
+        }
+    };
     let docs = docs(&input.attrs);
     let rust_name = quote!(::core::concat!(
         ::core::module_path!(),
@@ -99,44 +120,40 @@ fn expand(input: TokenStream2, kind: Kind) -> syn::Result<TokenStream2> {
         ::core::stringify!(#ident)
     ));
 
-    let into_props = quote! {
-        fn into_props(self) -> #private::Props {
-            let mut props = #private::Props::new();
-            #(#inserts)*
-            props
-        }
-    };
-    let (trait_impl, registered) = match kind {
+    let (methods, registered) = match kind {
         Kind::Page => {
             let Some(component) = component else {
                 return Err(syn::Error::new(
-                    Span::call_site(),
+                    input.ident.span(),
                     "name the page's component: `#[page(\"users/Index\")]`",
                 ));
             };
             (
                 quote! {
-                    impl ::laravel_rust_wayfinder::Page for #ident {
-                        const COMPONENT: &'static str = #component;
+                    /// The page's component, as Inertia resolves it.
+                    #vis const COMPONENT: &'static str = #component;
 
-                        #into_props
+                    #into_props
+
+                    /// Render the page with these props.
+                    #[must_use]
+                    #vis fn render(self) -> #private::InertiaPage {
+                        #private::render(Self::COMPONENT, self.into_props())
                     }
                 },
                 quote!(#private::Registered::page(#component, #rust_name, #docs, describe)),
             )
         }
         Kind::Shared => (
-            quote! {
-                impl ::laravel_rust_wayfinder::SharedProps for #ident {
-                    #into_props
-                }
-            },
+            into_props,
             quote!(#private::Registered::shared(#rust_name, #docs, describe)),
         ),
     };
 
     Ok(quote! {
-        #trait_impl
+        impl #ident {
+            #methods
+        }
 
         const _: () = {
             fn describe(fields: &mut #private::Fields<'_>) {
@@ -154,7 +171,7 @@ fn component(attrs: &[Attribute], kind: Kind) -> syn::Result<Option<LitStr>> {
     for attr in attrs.iter().filter(|attr| attr.path().is_ident("page")) {
         if matches!(kind, Kind::Shared) {
             return Err(syn::Error::new(
-                attr.span(),
+                attr.path().span(),
                 "shared props belong to every page: leave out `#[page(..)]`",
             ));
         }
@@ -165,7 +182,7 @@ fn component(attrs: &[Attribute], kind: Kind) -> syn::Result<Option<LitStr>> {
             return Err(syn::Error::new(component.span(), "the component can't be empty"));
         }
         if found.replace(component).is_some() {
-            return Err(syn::Error::new(attr.span(), "a page has one component"));
+            return Err(syn::Error::new(attr.path().span(), "a page has one component"));
         }
     }
     Ok(found)
@@ -214,6 +231,7 @@ fn field(field: &syn::Field) -> syn::Result<Field> {
     let name = name.strip_prefix("r#").unwrap_or(&name).to_owned();
     Ok(Field {
         ident,
+        span: field.ty.span(),
         name,
         ty,
         sent,
@@ -256,154 +274,6 @@ fn docs(attrs: &[Attribute]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn error(input: TokenStream2, kind: Kind) -> String {
-        match expand(input, kind) {
-            Ok(expanded) => panic!("expected an error, got {expanded}"),
-            Err(error) => error.to_string(),
-        }
-    }
-
-    #[test]
-    fn a_page_names_its_component() {
-        assert_eq!(
-            error(
-                quote!(
-                    struct Index {
-                        users: Vec<String>,
-                    }
-                ),
-                Kind::Page
-            ),
-            "name the page's component: `#[page(\"users/Index\")]`"
-        );
-        assert_eq!(
-            error(
-                quote!(
-                    #[page(users)]
-                    struct Index {}
-                ),
-                Kind::Page
-            ),
-            "name the page's component: `#[page(\"users/Index\")]`"
-        );
-        assert_eq!(
-            error(
-                quote!(
-                    #[page(" ")]
-                    struct Index {}
-                ),
-                Kind::Page
-            ),
-            "the component can't be empty"
-        );
-        assert_eq!(
-            error(
-                quote!(
-                    #[page("a")]
-                    #[page("b")]
-                    struct Index {}
-                ),
-                Kind::Page
-            ),
-            "a page has one component"
-        );
-    }
-
-    #[test]
-    fn shared_props_have_no_component() {
-        assert_eq!(
-            error(
-                quote!(
-                    #[page("Shared")]
-                    struct Shared {}
-                ),
-                Kind::Shared
-            ),
-            "shared props belong to every page: leave out `#[page(..)]`"
-        );
-    }
-
-    #[test]
-    fn props_are_a_struct_with_named_fields_and_no_generics() {
-        assert_eq!(
-            error(
-                quote!(
-                    #[page("Index")]
-                    struct Index(String);
-                ),
-                Kind::Page
-            ),
-            "page props must be a struct with named fields"
-        );
-        assert_eq!(
-            error(
-                quote!(
-                    #[page("Index")]
-                    enum Index {
-                        A,
-                    }
-                ),
-                Kind::Page
-            ),
-            "page props must be a struct with named fields"
-        );
-        assert_eq!(
-            error(
-                quote!(
-                    #[page("Index")]
-                    struct Index<T> {
-                        items: Vec<T>,
-                    }
-                ),
-                Kind::Page
-            ),
-            "page props can't be generic: TypeScript needs one type per page"
-        );
-    }
-
-    #[test]
-    fn only_an_option_may_be_omitted_and_never_a_deferred_prop() {
-        assert_eq!(
-            error(
-                quote!(
-                    #[page("Index")]
-                    struct Index {
-                        #[page(omit_if_none)]
-                        name: String,
-                    }
-                ),
-                Kind::Page
-            ),
-            "`omit_if_none` leaves out a `None`, so the field must be an `Option<..>`"
-        );
-        assert_eq!(
-            error(
-                quote!(
-                    #[page("Index")]
-                    struct Index {
-                        #[page(omit_if_none)]
-                        visits: Deferred<u64>,
-                    }
-                ),
-                Kind::Page
-            ),
-            "a deferred prop is never sent first, so `omit_if_none` has nothing to leave out"
-        );
-        assert_eq!(
-            error(
-                quote!(
-                    #[page("Index")]
-                    struct Index {
-                        #[page(skip)]
-                        name: String,
-                    }
-                ),
-                Kind::Page
-            ),
-            "unknown option: a field of page props takes `#[page(omit_if_none)]`"
-        );
-    }
 
     #[test]
     fn a_field_is_described_by_the_type_the_page_receives() {

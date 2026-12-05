@@ -1,0 +1,5 @@
+error: name the page's component: `#[page("users/Index")]`
+ --> tests/ui/page_without_component.rs:4:8
+  |
+4 | struct Index {
+  |        ^^^^^

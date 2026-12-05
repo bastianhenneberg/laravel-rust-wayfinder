@@ -13,7 +13,8 @@ reused by others, so it is held to library standards, not application standards.
   URLs of `route!` in `tests/fixtures/route-urls.json`, which the runtime's tests must build alike
   (`WAYFINDER_BLESS=1` rewrites both), inner workings in the modules' own tests.
 - Page props: the public API in `src/page.rs`, the generator of `wayfinder/pages.ts` in
-  `src/page_types.rs`, its tests in `tests/pages.rs` (a test binary of its own, since pages register
+  `src/page_types.rs`, the derives' errors in `tests/ui/` (`tests/ui.rs`; their `.stderr` written by
+  CI's Rust with `TRYBUILD=overwrite scripts/rust-like-ci.sh`), its tests in `tests/pages.rs` (a test binary of its own, since pages register
   for the whole binary) against `tests/fixtures/generated/wayfinder/pages.ts`, which
   `resources/js/tests/pages.test.ts` type-checks.
 - `macros/` is the second crate of the workspace, `laravel-rust-wayfinder-macros`: the two derives.

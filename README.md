@@ -155,7 +155,7 @@ Inertia's `<Form>`, `useForm` and `router` take the plain function: `<Form actio
 A page's props are a struct, one per page. `#[derive(Page)]` names the page's component, builds its props field by field, and registers it for `wayfinder:generate`:
 
 ```rust,ignore
-use laravel::inertia;
+use laravel::inertia::Page;
 use laravel_rust_wayfinder::Page;
 use serde::Serialize;
 use ts_rs::TS;
@@ -178,16 +178,22 @@ pub struct Index {
     create: String,
 }
 
-pub async fn index() -> laravel::Result<inertia::Page> {
+pub async fn index() -> laravel::Result<Page> {
     let users = Vec::new(); // …
     Ok(Index { users, create: route!(create)? }.render())
 }
 ```
 
+The derive gives the struct `COMPONENT`, `into_props()` and `render()` of its own, so there is no trait to import, and the derive sits next to the framework's `Page` without a clash: one is a macro, the other a type. A page without props is a unit struct: `#[derive(Page)] #[page("Home")] struct Home;`.
+
 `wayfinder:generate` writes `resources/js/wayfinder/pages.ts`: a type for each page, named after its component, the types its props use, and `PageProps`, which finds a page's props by its component:
 
 ```ts
-export type ListedUser = { name: string, email: string, isSuperAdmin?: boolean | null, };
+export type ListedUser = { name: string, email: string, 
+/**
+ * Only a super administrator sees the others.
+ */
+is_super_admin?: boolean | null, };
 
 /** The users an administrator may edit. */
 export type UsersIndex = {
@@ -209,8 +215,9 @@ A prop that a handler leaves out or renames is a compile error in the handler; o
 
 - Any type that implements `Serialize` and `ts_rs::TS`: your own with `#[derive(Serialize, TS)]`, and the standard library's (`String`, numbers, `bool`, `Option`, `Vec`, maps). The serde attributes `rename`, `rename_all`, `skip`, `flatten`, `tag` and `untagged` shape the TypeScript as they shape the JSON.
 - `i64` and `u64` are `number`, as JSON sends them, not ts-rs's default `bigint`.
-- A field with `skip_serializing_if` is only optional in TypeScript with `#[serde(default, skip_serializing_if = "..")]`; without `default`, ts-rs takes it for one that is always there.
-- `laravel::time::Timestamp` and `laravel::Decimal` are sent as text but have no `TS` of their own (ts-rs supports `jiff` 0.2, the framework uses `jiff` 1): mark the field `#[ts(type = "string")]`.
+- A field with `skip_serializing_if` is only optional in TypeScript with `#[serde(default, skip_serializing_if = "..")]` or `#[ts(optional)]` (`#[ts(optional_fields)]` on the struct for all its `Option`s); without either, ts-rs takes it for one that is always there.
+- `laravel::time::Timestamp` and `laravel::numeric::Decimal` are sent as text but have no `TS` of their own (ts-rs supports `jiff` 0.2, the framework uses `jiff` 1). In a type of your own, mark the field `#[ts(as = "String")]`, or `#[ts(as = "Option<String>")]` for an `Option<Timestamp>`: the compiler checks the type you name, and `null` stays in the TypeScript. Directly on a page struct they don't work, since `#[derive(Page)]` takes no `#[ts(..)]`: put them in a type of your own, or send them formatted as a `String`.
+- ts-rs doesn't follow every serde attribute, and then writes TypeScript that doesn't match the JSON, without a warning: `#[serde(skip_serializing)]` (the field stays), `#[serde(rename(serialize = ".."))]` (the old name stays), `#[serde(serialize_with = "..")]` or `with` (the field's own type), `#[serde(into = "..")]` (the struct's fields). Say the same to ts-rs: `#[ts(skip)]`, `#[ts(rename = "..")]`, `#[ts(as = "..")]`.
 - `#[page(omit_if_none)]` on an `Option<T>` leaves the prop out when it is `None`, for a prop only some users may see; the page gets `name?: T`.
 - `Deferred<T>` is fetched right after the first render, as Inertia's deferred props are; the page gets `name?: T` until it arrives:
 
@@ -261,11 +268,13 @@ declare module '@inertiajs/core' {
 
 ### Names
 
-Two types with one TypeScript name, two pages with one component, or two `SharedProps` stop the command before it writes, and it names both. Rename a type with `#[ts(rename = "..")]`.
+Two types with one TypeScript name, two pages with one component, or two `SharedProps` stop the command before it writes, and it names both. So does a type or page named like what the file declares itself: `PageProps`, `PagePropsByComponent` and `SharedData`. Rename a type with `#[ts(rename = "..")]`.
 
 ### Why a struct, and why ts-rs
 
 `props! {}` builds props without a type, so nothing can describe them. A struct describes them, and a serializable struct can be rendered as it is too, but then the component stays a string and a field can't be deferred: `#[derive(Page)]` builds the props field by field instead. The TypeScript of the types the props use comes from [ts-rs](https://github.com/Aleph-Alpha/ts-rs), the most widely used crate for it, stable and MIT-licensed; this crate writes only the page types, `SharedData` and `PageProps`.
+
+ts-rs is part of this crate's public API: the types your props use implement its `TS`, so a new major version of ts-rs comes with a new minor version of this crate.
 
 The framework's own Wayfinder draft ([laravel/rust-framework#631](https://github.com/laravel/rust-framework/pull/631), open) types models, enums and form input with a `#[derive(Wayfinder)]` of its own, but not yet page props. The struct per page is the part that stays when an application moves to it: only the derive on the types its props use changes.
 
@@ -317,6 +326,7 @@ The generated files are part of your application: test your pages with them as t
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 WAYFINDER_BLESS=1 cargo test --test generate --test pages   # rewrite the fixtures after an intended change
+TRYBUILD=overwrite scripts/rust-like-ci.sh                  # rewrite the derives' expected errors, with CI's Rust
 npm ci && npm run check && npm test             # the runtime: types, format, lint, Vitest
 cargo deny check
 scripts/rust-like-ci.sh                         # CI's Rust job with the Rust CI pins, in Docker

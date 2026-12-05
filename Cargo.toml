@@ -35,6 +35,8 @@ unicode-ident = "1.0"
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 serde = { version = "1", features = ["derive"] }
+# Compiles the derives' misuses and compares their errors with tests/ui/*.stderr (MIT or Apache-2.0, dtolnay).
+trybuild = "1"
 
 [workspace]
 members = ["macros"]
