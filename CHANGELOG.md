@@ -9,13 +9,17 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 
 - A handler with a Unicode name, such as `grüße::sag_über`, gets its action (`sagÜber`) instead of being
-  left out without a word as a route without a handler. Every Rust identifier is a TypeScript one too.
+  left out without a word as a route without a handler. Every Rust identifier is a TypeScript one too, so
+  a handler path is told apart by Unicode's XID, as Rust's identifiers are, including combining marks, a
+  virama or a middle dot.
   Applications without such handlers get the same files as before. File names are compared in NFC, the
   form Rust writes identifiers in, so a file system that lists them decomposed, as macOS's HFS+ does,
   doesn't make a current file look stale.
 - A failed write no longer leaves its temporary file behind, which stopped every later run until it was
   deleted by hand. Each file is now written under a new random name next to it and renamed into place;
   if writing fails, that file is removed again.
+- A temporary file a run killed while writing left behind is named by the next run, so you can delete
+  it.
 - A generated file the command can't read is reported as such, instead of as a file of your own or, with
   `--check`, as out of date.
 
@@ -23,7 +27,7 @@ All notable changes to this project are documented here. The format follows
 
 - Inside: a handler is parsed into its module and function once, and warnings, left-out routes and methods
   are types rather than text. The messages are the same.
-- New dependencies: `tempfile` and `icu_normalizer`, which `laravel-rust` already depends on.
+- New dependencies: `tempfile`, `icu_normalizer` and `unicode-ident`, which `laravel-rust` already depends on.
 
 ## 0.1.0 – 2026-12-04
 

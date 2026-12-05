@@ -127,6 +127,9 @@ fn text(path: &Path) -> laravel::Result<Option<String>> {
     }
 }
 
+/// The start of a temporary file's name, which [`leftovers`] looks for.
+const TEMPORARY_PREFIX: &str = ".wayfinder-";
+
 /// Replace a file in one step, so Vite and `tsc` never see it half written, unless it's already
 /// current. Returns whether it changed.
 fn write_file(path: &Path, contents: &str) -> laravel::Result<bool> {
@@ -143,7 +146,7 @@ fn replace(path: &Path, contents: &str) -> io::Result<()> {
     let parent = path.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(parent)?;
     let mut builder = tempfile::Builder::new();
-    builder.prefix(".wayfinder-");
+    builder.prefix(TEMPORARY_PREFIX);
     // As any new file, as `umask` leaves it, rather than the temporary file's owner-only mode.
     #[cfg(unix)]
     builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
@@ -158,14 +161,31 @@ fn replace(path: &Path, contents: &str) -> io::Result<()> {
 fn stale(dir: &Path, files: &BTreeMap<PathBuf, String>) -> laravel::Result<Vec<PathBuf>> {
     let actions = dir.join("actions");
     let candidates = files_in(&actions).with_context(|| format!("can't read {}", actions.display()))?;
-    candidates
-        .into_iter()
-        .filter(|path| {
-            path.extension().is_some_and(|extension| extension == "ts")
-                && !files.contains_key(&composed(path.strip_prefix(dir).unwrap_or(path)))
-        })
-        .filter_map(|path| starts_with_header(&path).map(|ours| ours.then_some(path)).transpose())
-        .collect()
+    let mut stale = Vec::new();
+    for path in candidates {
+        let is_generated = files.contains_key(&composed(path.strip_prefix(dir).unwrap_or(&path)));
+        let is_typescript = path.extension().is_some_and(|extension| extension == "ts");
+        if is_typescript && !is_generated && starts_with_header(&path)? {
+            stale.push(path);
+        }
+    }
+    Ok(stale)
+}
+
+/// Temporary files a run left behind when it was killed while writing, as no `Drop` ran then:
+/// `.wayfinder-…` next to the generated files. They stay for you to delete, as the command only
+/// removes files with its header, and a temporary file may not have it yet.
+pub(crate) fn leftovers(dir: &Path) -> laravel::Result<Vec<PathBuf>> {
+    let mut leftovers = Vec::new();
+    for generated in [dir.join("actions"), dir.join("wayfinder")] {
+        let files = files_in(&generated).with_context(|| format!("can't read {}", generated.display()))?;
+        leftovers.extend(files.into_iter().filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with(TEMPORARY_PREFIX))
+        }));
+    }
+    Ok(leftovers)
 }
 
 /// `path` in Unicode's composed form, NFC, as the generated paths are: a file system may list

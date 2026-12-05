@@ -19,6 +19,9 @@ tempfile = "3.27"
 # Compares file names in NFC, as macOS may list them decomposed (Unicode-3.0, ICU4X). laravel-rust depends on it
 # already, through `url` and `idna`.
 icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
+# Tells a handler path from what the route table shows instead, by the identifiers of Unicode's XID that
+# Rust uses (MIT or Apache-2.0 and Unicode-3.0). laravel-rust depends on it already, through proc-macro2.
+unicode-ident = "1.0"
 
 [dev-dependencies]
 # The route URL fixture is JSON; it comes with the framework already (MIT or Apache-2.0).

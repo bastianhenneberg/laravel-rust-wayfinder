@@ -52,6 +52,13 @@ impl Generate {
             return Ok(1);
         }
 
+        for leftover in blocking(&dir, &generated, |dir, _| files::leftovers(dir)).await? {
+            console.warn(format!(
+                "{}: a temporary file left by an interrupted run; delete it.",
+                shown(&leftover)
+            ));
+        }
+
         if self.check {
             let outdated = blocking(&dir, &generated, files::outdated).await?;
             if outdated.is_empty() {

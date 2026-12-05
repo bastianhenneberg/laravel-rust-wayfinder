@@ -73,12 +73,14 @@ impl TryFrom<&str> for HandlerPath {
     }
 }
 
-/// Whether a segment of a path is an identifier, as Rust's and JavaScript's may be Unicode.
+/// Whether a segment of a path is a Rust identifier, as `type_name` shows it: Unicode's XID, as
+/// Rust's identifiers are, and every one of them is a JavaScript identifier too.
 fn is_identifier(segment: &str) -> bool {
-    segment.starts_with(|first: char| first.is_alphabetic() || first == '_')
-        && segment
-            .chars()
-            .all(|character| character.is_alphanumeric() || character == '_')
+    let mut characters = segment.chars();
+    characters
+        .next()
+        .is_some_and(|first| unicode_ident::is_xid_start(first) || first == '_')
+        && characters.all(unicode_ident::is_xid_continue)
 }
 
 impl fmt::Display for HandlerPath {
@@ -213,11 +215,10 @@ pub(crate) enum LeftOut {
     /// Closures, redirects, views and Inertia pages.
     WithoutHandler(usize),
     /// Handlers in the modules of `except`, which the summary names.
-    Excepted {
-        routes: usize,
-        except: Vec<String>,
-    },
+    Excepted { routes: usize, except: Vec<String> },
+    /// A generic handler, which has no single function to import.
     Generic(String),
+    /// A route that answers every method, as a fallback does.
     AnswersEveryMethod(String),
 }
 
@@ -311,11 +312,14 @@ fn action(handler: HandlerPath, routes: &[&RouteInfo]) -> Result<Action, Warning
         .collect();
     destinations.sort_unstable();
     destinations.dedup();
-    let ([route, ..], [_]) = (routes, destinations.as_slice()) else {
+    if destinations.len() > 1 {
         return Err(Warning::MoreThanOneRoute {
             handler: handler.to_string(),
             destinations,
         });
+    }
+    let Some(route) = routes.first() else {
+        return Err(Warning::NoBrowserMethod(handler.to_string()));
     };
 
     let methods = methods(routes.iter().flat_map(|route| &route.methods));
@@ -462,6 +466,11 @@ mod tests {
             (path.module, path.function),
             (vec!["app".to_owned(), "grüße".to_owned()], "zurück".to_owned())
         );
+        // A virama, a combining mark and a middle dot: in XID, but not alphanumeric.
+        for handler in ["app::नमस्ते::दिखाओ", "app::marks::foo_\u{301}bar", "app::dots::a\u{b7}b"]
+        {
+            assert!(HandlerPath::try_from(handler).is_ok(), "{handler}");
+        }
     }
 
     #[test]

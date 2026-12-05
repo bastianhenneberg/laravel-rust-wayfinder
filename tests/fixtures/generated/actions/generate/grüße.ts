@@ -3,6 +3,14 @@
 
 import { action as $action } from '../../wayfinder';
 
+/** `GET|HEAD /grüße/punkt`: `generate::grüße::punkt·genau` */
+export const punkt·genau = $action<void, ['get', 'head']>({
+    handler: 'generate::grüße::punkt·genau',
+    methods: ['get', 'head'],
+    uri: '/grüße/punkt',
+    segments: ['gr%C3%BC%C3%9Fe', 'punkt'],
+});
+
 /** `GET|HEAD /grüße`: `generate::grüße::sag_über` */
 export const sagÜber = $action<void, ['get', 'head']>({
     handler: 'generate::grüße::sag_über',
@@ -11,4 +19,12 @@ export const sagÜber = $action<void, ['get', 'head']>({
     segments: ['gr%C3%BC%C3%9Fe'],
 });
 
-export default { sagÜber };
+/** `GET|HEAD /grüße/achse`: `generate::grüße::x̂_achse` */
+export const x̂Achse = $action<void, ['get', 'head']>({
+    handler: 'generate::grüße::x̂_achse',
+    methods: ['get', 'head'],
+    uri: '/grüße/achse',
+    segments: ['gr%C3%BC%C3%9Fe', 'achse'],
+});
+
+export default { punkt·genau, sagÜber, x̂Achse };
