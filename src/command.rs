@@ -32,7 +32,7 @@ impl Generate {
         let shown = |path: &Path| path.strip_prefix(&base).unwrap_or(path).display().to_string();
 
         for warning in selection.warnings.iter().chain(&rendered.warnings) {
-            console.warn(warning);
+            console.warn(warning.to_string());
         }
 
         let generated = Arc::new(rendered.files);

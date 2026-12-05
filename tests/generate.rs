@@ -73,6 +73,11 @@ mod home {
     pub async fn show() {}
 }
 
+/// Rust's identifiers may be Unicode, and so may TypeScript's.
+mod grüße {
+    pub async fn sag_über() {}
+}
+
 mod generic {
     pub async fn show<T: Default + std::fmt::Debug>() -> String {
         format!("{:?}", T::default())
@@ -92,6 +97,7 @@ fn routes(route: &mut Router) {
     route.options("/probe", probes::options_only);
     // A reserved word, which can't label a tuple element in TypeScript.
     route.get("/packages/{package}", packages::show);
+    route.get("/grüße", grüße::sag_über);
     route.domain("{team}.example.com").group(|route| {
         route.get("/members/{member}", teams::show);
     });
@@ -175,7 +181,7 @@ async fn an_action_is_generated_for_each_handler_module() {
         .command("wayfinder:generate")
         .await
         .assert_successful()
-        .assert_error_output_contains("Generated the route actions for 13 handlers in resources/js/actions")
+        .assert_error_output_contains("Generated the route actions for 14 handlers in resources/js/actions")
         .assert_error_output_contains("`generate::pages::shared` handles more than one route (/one, /two)")
         .assert_error_output_contains(
             "`generate::pages::showUser` and `generate::pages::show_user` share the TypeScript name `showUser`",
@@ -228,7 +234,7 @@ async fn except_leaves_out_the_handlers_of_a_module() {
     .command("wayfinder:generate")
     .await
     .assert_successful()
-    .assert_error_output_contains("Generated the route actions for 12 handlers")
+    .assert_error_output_contains("Generated the route actions for 13 handlers")
     .assert_error_output_contains(
         "routes of handlers in `except` (laravel, laravel_rust_devtools, generate::internal)",
     );

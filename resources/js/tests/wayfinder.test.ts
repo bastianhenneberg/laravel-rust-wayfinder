@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { show as showArchive } from '../../../tests/fixtures/generated/actions/generate/archive';
 import { show as showFile } from '../../../tests/fixtures/generated/actions/generate/files';
+import { sagÜber } from '../../../tests/fixtures/generated/actions/generate/grüße';
 import { show as showHome } from '../../../tests/fixtures/generated/actions/generate/home';
 import { show as showPackage } from '../../../tests/fixtures/generated/actions/generate/packages';
 import { show as showPost } from '../../../tests/fixtures/generated/actions/generate/posts';
@@ -31,6 +32,10 @@ describe('an action', () => {
         expect(show.head(1)).toEqual({ url: '/users/1', method: 'head' });
         expect(show.url(1)).toBe('/users/1');
         expect(update.definition).toEqual({ methods: ['put', 'patch'], uri: '/users/{user}', domain: undefined });
+    });
+
+    it('keeps the Unicode name of its handler', () => {
+        expect(sagÜber()).toEqual({ url: '/gr%C3%BC%C3%9Fe', method: 'get' });
     });
 
     it('keeps reserved words in the default export', () => {

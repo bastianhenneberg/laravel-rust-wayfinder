@@ -1,7 +1,7 @@
 //! Which routes of the route table get an action, read from what `route:list` shows of them.
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
+use std::fmt::{self, Write as _};
 
 use laravel::routing::RouteInfo;
 
@@ -9,14 +9,9 @@ use crate::provider::Except;
 
 /// A handler the frontend can link to: its route's methods, URI and domain.
 pub(crate) struct Action {
-    /// The handler's path, such as `app::http::handlers::users::show`.
-    pub(crate) handler: String,
-    /// The handler's module, such as `["app", "http", "handlers", "users"]`.
-    pub(crate) module: Vec<String>,
-    /// The handler's function, such as `show`.
-    pub(crate) function: String,
-    /// Lowercase, the main method first.
-    pub(crate) methods: Vec<&'static str>,
+    pub(crate) handler: HandlerPath,
+    /// The main method first.
+    pub(crate) methods: Vec<Method>,
     pub(crate) uri: String,
     pub(crate) domain: Option<Domain>,
     pub(crate) segments: Vec<Segment>,
@@ -36,6 +31,105 @@ impl Action {
         let uri = self.segments.iter().filter_map(|segment| segment.parameter.as_ref());
         domain.chain(uri).collect()
     }
+}
+
+/// A handler that is a function in a module, such as `app::http::handlers::users::show`.
+pub(crate) struct HandlerPath {
+    /// Such as `["app", "http", "handlers", "users"]`.
+    pub(crate) module: Vec<String>,
+    /// Such as `show`.
+    pub(crate) function: String,
+}
+
+/// Why a route's handler isn't a path to a function.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum NotAPath {
+    /// A generic handler, such as `serve<app::Tools>`, has no single function to import.
+    Generic,
+    /// A closure's `{{closure}}`, or what a route without a handler shows instead, such as
+    /// `view about` or `redirect 302 → /users`.
+    NoHandler,
+}
+
+impl TryFrom<&str> for HandlerPath {
+    type Error = NotAPath;
+
+    /// Rust's identifiers may be Unicode, as `grüße`: every one is a JavaScript identifier too.
+    fn try_from(handler: &str) -> Result<Self, NotAPath> {
+        if handler.contains('<') {
+            return Err(NotAPath::Generic);
+        }
+        let Some((module, function)) = handler.rsplit_once("::") else {
+            return Err(NotAPath::NoHandler);
+        };
+        let module: Vec<&str> = module.split("::").collect();
+        if !module.iter().chain([&function]).all(|segment| is_identifier(segment)) {
+            return Err(NotAPath::NoHandler);
+        }
+        Ok(Self {
+            module: module.into_iter().map(str::to_owned).collect(),
+            function: function.to_owned(),
+        })
+    }
+}
+
+/// Whether a segment of a path is an identifier, as Rust's and JavaScript's may be Unicode.
+fn is_identifier(segment: &str) -> bool {
+    segment.starts_with(|first: char| first.is_alphabetic() || first == '_')
+        && segment
+            .chars()
+            .all(|character| character.is_alphanumeric() || character == '_')
+}
+
+impl fmt::Display for HandlerPath {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}::{}", self.module.join("::"), self.function)
+    }
+}
+
+/// A method a browser can send, which an action calls in lowercase.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Method {
+    Get,
+    Head,
+    Post,
+    Put,
+    Patch,
+    Delete,
+    Options,
+}
+
+impl Method {
+    /// A method as the route table shows it, such as `GET`; `None` for one a browser can't send.
+    fn parse(registered: &str) -> Option<Self> {
+        Some(match registered {
+            "GET" => Self::Get,
+            "HEAD" => Self::Head,
+            "POST" => Self::Post,
+            "PUT" => Self::Put,
+            "PATCH" => Self::Patch,
+            "DELETE" => Self::Delete,
+            "OPTIONS" => Self::Options,
+            _ => return None,
+        })
+    }
+
+    pub(crate) const fn as_str(self) -> &'static str {
+        match self {
+            Self::Get => "get",
+            Self::Head => "head",
+            Self::Post => "post",
+            Self::Put => "put",
+            Self::Patch => "patch",
+            Self::Delete => "delete",
+            Self::Options => "options",
+        }
+    }
+}
+
+/// Whether a route answers every method, as the route table shows a fallback's.
+fn answers_every_method(route: &RouteInfo) -> bool {
+    route.methods.iter().any(|method| method == "ANY")
 }
 
 /// A route's domain pattern, such as `{team}.example.com`.
@@ -68,69 +162,135 @@ pub(crate) struct Parameter {
 /// The actions, and what became of the other routes.
 pub(crate) struct Selection {
     pub(crate) actions: Vec<Action>,
-    /// What the developer should fix: a handler that can't get an action.
-    pub(crate) warnings: Vec<String>,
-    /// Routes that get no action by design, one line per reason.
-    pub(crate) left_out: Vec<String>,
+    /// What the developer should fix.
+    pub(crate) warnings: Vec<Warning>,
+    /// Routes that get no action by design.
+    pub(crate) left_out: Vec<LeftOut>,
+}
+
+/// Something the developer should fix, mostly a handler that can't get an action.
+pub(crate) enum Warning {
+    /// An entry of `except`, perhaps misspelt.
+    ExceptMatchesNothing(String),
+    /// A handler with more than one URI, which `route!` can't link to either.
+    MoreThanOneRoute { handler: String, destinations: Vec<String> },
+    /// A handler whose route answers only methods such as `TRACE`.
+    NoBrowserMethod(String),
+    /// Handlers whose names are the same in camelCase, such as `show_user` and `showUser`.
+    SharedName { handlers: Vec<String>, export: String },
+}
+
+impl fmt::Display for Warning {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ExceptMatchesNothing(module) => {
+                write!(f, "`{module}` in `except` matches no handler: is it misspelt?")
+            }
+            Self::MoreThanOneRoute { handler, destinations } => write!(
+                f,
+                "`{handler}` handles more than one route ({}), so it has no action: give each its own handler, \
+                 or make the others redirects with `route.redirect(..)`.",
+                destinations.join(", ")
+            ),
+            Self::NoBrowserMethod(handler) => write!(
+                f,
+                "`{handler}` answers only methods a browser can't send, so it has no action."
+            ),
+            Self::SharedName { handlers, export } => {
+                let handlers: Vec<String> = handlers.iter().map(|handler| format!("`{handler}`")).collect();
+                write!(
+                    f,
+                    "{} share the TypeScript name `{export}`, so none of them has an action: rename one of them.",
+                    handlers.join(" and ")
+                )
+            }
+        }
+    }
+}
+
+/// Routes that get no action by design, and why.
+pub(crate) enum LeftOut {
+    /// Closures, redirects, views and Inertia pages.
+    WithoutHandler(usize),
+    /// Handlers in the modules of `except`, which the summary names.
+    Excepted {
+        routes: usize,
+        except: Vec<String>,
+    },
+    Generic(String),
+    AnswersEveryMethod(String),
+}
+
+impl fmt::Display for LeftOut {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::WithoutHandler(routes) => write!(
+                f,
+                "{} without a handler (closures, redirects, views)",
+                crate::counted(*routes, "route")
+            ),
+            Self::Excepted { routes, except } => write!(
+                f,
+                "{} of handlers in `except` ({})",
+                crate::counted(*routes, "route"),
+                except.join(", ")
+            ),
+            Self::Generic(handler) => write!(f, "`{handler}`: a generic handler has no function to import"),
+            Self::AnswersEveryMethod(handler) => write!(f, "`{handler}`: answers every method, as a fallback does"),
+        }
+    }
 }
 
 /// Choose the routes that get an action.
 ///
 /// Left out: routes without a handler to import (closures, redirects, views, Inertia pages),
-/// handlers whose path isn't a module path (generic ones), handlers in `except`, and routes
-/// that answer every method, as fallbacks do. A handler with more than one URI gets no action
-/// either, as the framework's `route!` can't link to it.
+/// generic handlers, handlers in `except`, and routes that answer every method, as fallbacks do.
+/// A handler with more than one URI gets no action either, as the framework's `route!` can't
+/// link to it.
 pub(crate) fn select<'a>(routes: impl IntoIterator<Item = &'a RouteInfo>, except: &Except) -> Selection {
     let routes: Vec<&RouteInfo> = routes.into_iter().collect();
-    let mut by_handler: BTreeMap<&str, Vec<&RouteInfo>> = BTreeMap::new();
+    let mut by_handler: BTreeMap<&str, (HandlerPath, Vec<&RouteInfo>)> = BTreeMap::new();
     let mut without_handler = 0;
     let mut excepted = 0;
     let mut other_reasons = Vec::new();
 
     for &route in &routes {
-        if !is_path(&route.handler) {
-            if route.handler.contains('<') {
-                other_reasons.push(format!(
-                    "`{}`: a generic handler has no function to import",
-                    route.handler
-                ));
-            } else {
-                without_handler += 1;
+        match HandlerPath::try_from(route.handler.as_str()) {
+            Err(NotAPath::NoHandler) => without_handler += 1,
+            Err(NotAPath::Generic) => other_reasons.push(LeftOut::Generic(route.handler.clone())),
+            Ok(_) if except.contains(&route.handler) => excepted += 1,
+            Ok(_) if answers_every_method(route) => {
+                other_reasons.push(LeftOut::AnswersEveryMethod(route.handler.clone()));
             }
-        } else if except.contains(&route.handler) {
-            excepted += 1;
-        } else if route.methods.iter().any(|method| method == "ANY") {
-            other_reasons.push(format!("`{}`: answers every method, as a fallback does", route.handler));
-        } else {
-            by_handler.entry(&route.handler).or_default().push(route);
+            Ok(handler) => by_handler
+                .entry(&route.handler)
+                .or_insert((handler, Vec::new()))
+                .1
+                .push(route),
         }
     }
 
     let mut left_out = Vec::new();
     if without_handler > 0 {
-        left_out.push(format!(
-            "{} without a handler (closures, redirects, views)",
-            crate::counted(without_handler, "route")
-        ));
+        left_out.push(LeftOut::WithoutHandler(without_handler));
     }
     if excepted > 0 {
-        left_out.push(format!(
-            "{} of handlers in `except` ({})",
-            crate::counted(excepted, "route"),
-            except.all().join(", ")
-        ));
+        left_out.push(LeftOut::Excepted {
+            routes: excepted,
+            except: except.all().into_iter().map(str::to_owned).collect(),
+        });
     }
     left_out.extend(other_reasons);
 
     let handlers: Vec<&str> = routes.iter().map(|route| route.handler.as_str()).collect();
-    let mut warnings: Vec<String> = except
+    let mut warnings: Vec<Warning> = except
         .unmatched(&handlers)
         .into_iter()
-        .map(|module| format!("`{module}` in `except` matches no handler: is it misspelt?"))
+        .map(|module| Warning::ExceptMatchesNothing(module.to_owned()))
         .collect();
 
     let mut actions = Vec::new();
-    for (handler, routes) in by_handler {
+    for (handler, routes) in by_handler.into_values() {
         match action(handler, &routes) {
             Ok(action) => actions.push(action),
             Err(warning) => warnings.push(warning),
@@ -144,34 +304,27 @@ pub(crate) fn select<'a>(routes: impl IntoIterator<Item = &'a RouteInfo>, except
     }
 }
 
-fn action(handler: &str, routes: &[&RouteInfo]) -> Result<Action, String> {
+fn action(handler: HandlerPath, routes: &[&RouteInfo]) -> Result<Action, Warning> {
     let mut destinations: Vec<String> = routes
         .iter()
         .map(|route| format!("{}{}", route.domain.as_deref().unwrap_or_default(), route.uri))
         .collect();
     destinations.sort_unstable();
     destinations.dedup();
-    if destinations.len() > 1 {
-        return Err(format!(
-            "`{handler}` handles more than one route ({}), so it has no action: give each its own handler, \
-             or make the others redirects with `route.redirect(..)`.",
-            destinations.join(", ")
-        ));
-    }
+    let ([route, ..], [_]) = (routes, destinations.as_slice()) else {
+        return Err(Warning::MoreThanOneRoute {
+            handler: handler.to_string(),
+            destinations,
+        });
+    };
 
     let methods = methods(routes.iter().flat_map(|route| &route.methods));
     if methods.is_empty() {
-        return Err(format!(
-            "`{handler}` answers only methods a browser can't send, so it has no action."
-        ));
+        return Err(Warning::NoBrowserMethod(handler.to_string()));
     }
 
-    let (module, function) = handler.rsplit_once("::").unwrap_or_default();
-    let route = routes[0];
     Ok(Action {
-        handler: handler.to_owned(),
-        module: module.split("::").map(str::to_owned).collect(),
-        function: function.to_owned(),
+        handler,
         methods,
         uri: route.uri.clone(),
         domain: route.domain.as_deref().map(Domain::parse),
@@ -184,38 +337,15 @@ fn action(handler: &str, routes: &[&RouteInfo]) -> Result<Action, String> {
     })
 }
 
-/// Whether a handler is a function in a module, such as `app::users::show`: not a closure's
-/// `{{closure}}`, a generic handler's `serve<app::Tools>`, or a description such as
-/// `view about` or `redirect 302 → /users`.
-fn is_path(handler: &str) -> bool {
-    let is_identifier = |segment: &str| {
-        segment.starts_with(|first: char| first.is_ascii_alphabetic() || first == '_')
-            && segment
-                .chars()
-                .all(|character| character.is_ascii_alphanumeric() || character == '_')
-    };
-    handler.contains("::") && handler.split("::").all(is_identifier)
-}
-
-/// The methods a browser can send, lowercase, the main one first: the first other than `HEAD`.
-fn methods<'a>(registered: impl Iterator<Item = &'a String>) -> Vec<&'static str> {
-    let mut methods: Vec<&'static str> = Vec::new();
-    for method in registered {
-        let name = match method.as_str() {
-            "GET" => "get",
-            "HEAD" => "head",
-            "POST" => "post",
-            "PUT" => "put",
-            "PATCH" => "patch",
-            "DELETE" => "delete",
-            "OPTIONS" => "options",
-            _ => continue,
-        };
-        if !methods.contains(&name) {
-            methods.push(name);
+/// The methods a browser can send, the main one first: the first other than `HEAD`.
+fn methods<'a>(registered: impl Iterator<Item = &'a String>) -> Vec<Method> {
+    let mut methods: Vec<Method> = Vec::new();
+    for method in registered.filter_map(|method| Method::parse(method)) {
+        if !methods.contains(&method) {
+            methods.push(method);
         }
     }
-    if let Some(main) = methods.iter().position(|method| *method != "head") {
+    if let Some(main) = methods.iter().position(|method| *method != Method::Head) {
         let main = methods.remove(main);
         methods.insert(0, main);
     }
@@ -303,12 +433,35 @@ mod tests {
 
     #[test]
     fn only_functions_in_modules_are_paths() {
-        assert!(is_path("app::http::handlers::users::show"));
-        assert!(!is_path("app::routes::web::routes::{{closure}}"));
-        assert!(!is_path("laravel_rust_mcp::serve<app::Tools>"));
-        assert!(!is_path("view about"));
-        assert!(!is_path("redirect 302 → /users"));
-        assert!(!is_path("show"));
+        let path = HandlerPath::try_from("app::http::handlers::users::show").unwrap();
+        assert_eq!(
+            (path.module.join("/"), path.function.as_str()),
+            ("app/http/handlers/users".to_owned(), "show")
+        );
+        assert_eq!(path.to_string(), "app::http::handlers::users::show");
+
+        let not_a_path = |handler| HandlerPath::try_from(handler).err();
+        assert_eq!(
+            not_a_path("app::routes::web::routes::{{closure}}"),
+            Some(NotAPath::NoHandler)
+        );
+        assert_eq!(
+            not_a_path("laravel_rust_mcp::serve<app::Tools>"),
+            Some(NotAPath::Generic)
+        );
+        assert_eq!(not_a_path("view about"), Some(NotAPath::NoHandler));
+        assert_eq!(not_a_path("redirect 302 → /users"), Some(NotAPath::NoHandler));
+        assert_eq!(not_a_path("inertia Users/Index"), Some(NotAPath::NoHandler));
+        assert_eq!(not_a_path("show"), Some(NotAPath::NoHandler));
+    }
+
+    #[test]
+    fn a_handler_with_a_unicode_name_is_a_path() {
+        let path = HandlerPath::try_from("app::grüße::zurück").unwrap();
+        assert_eq!(
+            (path.module, path.function),
+            (vec!["app".to_owned(), "grüße".to_owned()], "zurück".to_owned())
+        );
     }
 
     #[test]
@@ -318,10 +471,10 @@ mod tests {
             super::methods(names.iter())
         };
 
-        assert_eq!(methods(&["GET", "HEAD"]), ["get", "head"]);
-        assert_eq!(methods(&["HEAD", "GET"]), ["get", "head"]);
-        assert_eq!(methods(&["PUT", "PATCH"]), ["put", "patch"]);
-        assert_eq!(methods(&["TRACE"]), Vec::<&str>::new());
+        assert_eq!(methods(&["GET", "HEAD"]), [Method::Get, Method::Head]);
+        assert_eq!(methods(&["HEAD", "GET"]), [Method::Get, Method::Head]);
+        assert_eq!(methods(&["PUT", "PATCH"]), [Method::Put, Method::Patch]);
+        assert_eq!(methods(&["TRACE"]), []);
     }
 
     #[test]

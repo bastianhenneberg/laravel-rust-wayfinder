@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use crate::routes::{Action, Label, Parameter, Segment};
+use crate::routes::{Action, Label, Parameter, Segment, Warning};
 
 /// The first line of every generated file. Only files that start with it are ever replaced or
 /// removed: a file of your own where a generated one goes stops the command instead.
@@ -21,14 +21,14 @@ pub(crate) struct Rendered {
     /// The number of handlers with an action.
     pub(crate) actions: usize,
     /// Handlers whose names collide, so neither gets an action.
-    pub(crate) warnings: Vec<String>,
+    pub(crate) warnings: Vec<Warning>,
 }
 
 /// Render a file for each handler module, and the runtime in `wayfinder/index.ts`.
 pub(crate) fn render(actions: &[Action]) -> Rendered {
     let mut modules: BTreeMap<&[String], Vec<&Action>> = BTreeMap::new();
     for action in actions {
-        modules.entry(&action.module).or_default().push(action);
+        modules.entry(&action.handler.module).or_default().push(action);
     }
 
     let mut files = BTreeMap::new();
@@ -54,10 +54,10 @@ pub(crate) fn render(actions: &[Action]) -> Rendered {
 
 /// The actions of a module by their camelCase name, without those whose exported names collide:
 /// `show_user` and `showUser`, or `delete` and `delete_method`, which are both `deleteMethod`.
-fn exported<'a>(actions: &[&'a Action], warnings: &mut Vec<String>) -> Vec<(String, &'a Action)> {
+fn exported<'a>(actions: &[&'a Action], warnings: &mut Vec<Warning>) -> Vec<(String, &'a Action)> {
     let mut by_export: BTreeMap<String, Vec<(String, &Action)>> = BTreeMap::new();
     for action in actions {
-        let name = camel_case(&action.function);
+        let name = camel_case(&action.handler.function);
         by_export.entry(export_name(&name)).or_default().push((name, action));
     }
 
@@ -66,14 +66,10 @@ fn exported<'a>(actions: &[&'a Action], warnings: &mut Vec<String>) -> Vec<(Stri
         if colliding.len() == 1 {
             exported.append(&mut colliding);
         } else {
-            let handlers: Vec<String> = colliding
-                .iter()
-                .map(|(_, action)| format!("`{}`", action.handler))
-                .collect();
-            warnings.push(format!(
-                "{} share the TypeScript name `{export}`, so none of them has an action: rename one of them.",
-                handlers.join(" and ")
-            ));
+            warnings.push(Warning::SharedName {
+                handlers: colliding.iter().map(|(_, action)| action.handler.to_string()).collect(),
+                export,
+            });
         }
     }
     exported
@@ -95,8 +91,9 @@ fn module_file(module: &[String], actions: &[(String, &Action)]) -> String {
     );
 
     for (name, action) in actions {
-        let methods = action
-            .methods
+        let handler = action.handler.to_string();
+        let method_names: Vec<&str> = action.methods.iter().map(|method| method.as_str()).collect();
+        let methods = method_names
             .iter()
             .map(|method| quote(method))
             .collect::<Vec<_>>()
@@ -104,10 +101,10 @@ fn module_file(module: &[String], actions: &[(String, &Action)]) -> String {
         let domain = action.domain.as_ref().map(|domain| domain.pattern.as_str());
         let summary = format!(
             "`{} {}{}`: `{}`",
-            action.methods.join("|").to_uppercase(),
+            method_names.join("|").to_uppercase(),
             domain.unwrap_or_default(),
             action.uri,
-            action.handler
+            handler
         );
 
         let _ = writeln!(file, "\n/** {} */", comment(&summary));
@@ -117,7 +114,7 @@ fn module_file(module: &[String], actions: &[(String, &Action)]) -> String {
             export_name(name),
             arguments(&action.parameters())
         );
-        let _ = writeln!(file, "    handler: {},", quote(&action.handler));
+        let _ = writeln!(file, "    handler: {},", quote(&handler));
         let _ = writeln!(file, "    methods: [{methods}],");
         let _ = writeln!(file, "    uri: {},", quote(&action.uri));
         if let Some(domain) = &action.domain {
