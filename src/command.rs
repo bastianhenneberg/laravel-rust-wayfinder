@@ -7,10 +7,10 @@ use laravel::console::{Console, clap};
 use laravel::container::Inject;
 
 use crate::provider::Except;
-use crate::{files, routes, typescript};
+use crate::{files, page_types, routes, typescript};
 
-/// Generate a TypeScript action for each handler, in `actions/`, and the runtime they share, in
-/// `wayfinder/index.ts`.
+/// Generate a TypeScript action for each handler, in `actions/`, the runtime they share, in
+/// `wayfinder/index.ts`, and the props of each page, in `wayfinder/pages.ts`.
 #[derive(clap::Parser)]
 #[command(name = "wayfinder:generate")]
 pub(crate) struct Generate {
@@ -27,6 +27,7 @@ impl Generate {
     async fn handle(self, app: &Application, except: Inject<Except>, console: &mut Console) -> laravel::Result<u8> {
         let selection = routes::select(app.routes().iter(), &except);
         let rendered = typescript::render(&selection.actions);
+        let pages = page_types::render();
         let base = app.config().app.base_path.clone();
         let dir = base.join(&self.path);
         let shown = |path: &Path| path.strip_prefix(&base).unwrap_or(path).display().to_string();
@@ -35,7 +36,39 @@ impl Generate {
             console.warn(warning.to_string());
         }
 
-        let generated = Arc::new(rendered.files);
+        if !pages.problems.is_empty() {
+            console.error("The page props can't be generated, so nothing was written:");
+            for problem in &pages.problems {
+                console.line(problem);
+            }
+            return Ok(1);
+        }
+        let pages_dir = dir.join("pages");
+        let components = pages.components.clone();
+        let without_page =
+            laravel::task::spawn_blocking(move || page_types::without_page(&pages_dir, &components)).await?;
+        if !without_page.is_empty() {
+            console.error(format!(
+                "These pages have no component in {}, so nothing was written:",
+                self.path.join("pages").display()
+            ));
+            for (component, rust_name) in without_page {
+                console.line(format!("`{component}`, rendered by `{rust_name}`"));
+            }
+            console.line("Correct the component in `#[page(..)]`, or create the page.");
+            return Ok(1);
+        }
+
+        let what = if pages.file.is_some() {
+            "The route actions and page props"
+        } else {
+            "The route actions"
+        };
+        let mut files = rendered.files;
+        if let Some(file) = pages.file {
+            files.insert(PathBuf::from(page_types::FILE), file);
+        }
+        let generated = Arc::new(files);
         let in_the_way = blocking(&dir, &generated, files::in_the_way).await?;
         if !in_the_way.is_empty() {
             console.error(format!(
@@ -62,11 +95,11 @@ impl Generate {
         if self.check {
             let outdated = blocking(&dir, &generated, files::outdated).await?;
             if outdated.is_empty() {
-                console.success(format!("The route actions in {} are up to date.", self.path.display()));
+                console.success(format!("{what} in {} are up to date.", self.path.display()));
                 return Ok(0);
             }
             console.error(format!(
-                "The route actions in {} are out of date: run `wayfinder:generate`.",
+                "{what} in {} are out of date: run `wayfinder:generate`.",
                 self.path.display()
             ));
             for path in outdated {
@@ -86,6 +119,13 @@ impl Generate {
             crate::counted(written.changed.len(), "file"),
             written.removed.len()
         ));
+        if !pages.components.is_empty() {
+            console.success(format!(
+                "Generated the props of {} in {}.",
+                crate::counted(pages.components.len(), "page"),
+                self.path.join(page_types::FILE).display()
+            ));
+        }
         Ok(0)
     }
 }

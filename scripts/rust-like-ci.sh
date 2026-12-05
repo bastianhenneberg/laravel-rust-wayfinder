@@ -27,8 +27,8 @@ docker run --rm --user "$(id -u):$(id -g)" \
         step() { echo "== $*"; "$@"; }
         rustc --version
         step cargo fmt --all --check
-        step cargo clippy --all-targets --all-features --locked -- -D warnings
-        step cargo test --all-features --locked
-        RUSTDOCFLAGS="-D warnings" step cargo doc --no-deps --all-features --locked
-        step cargo package --locked
+        step cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+        step cargo test --workspace --all-features --locked
+        RUSTDOCFLAGS="-D warnings" step cargo doc --workspace --no-deps --all-features --locked
+        step cargo package --workspace --locked
     '

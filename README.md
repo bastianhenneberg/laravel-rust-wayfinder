@@ -1,8 +1,8 @@
 # Laravel Rust Wayfinder
 
-Your frontend links to your Rust handlers instead of typing URLs. `wayfinder:generate` writes a typed TypeScript function for each handler, so `update(user.id)` becomes `{ url: '/users/42', method: 'put' }`, and a renamed handler or a missing parameter fails `tsc` instead of breaking a link.
+Your frontend links to your Rust handlers instead of typing URLs, and knows the props of each page instead of typing them out. `wayfinder:generate` writes a typed TypeScript function for each handler, so `update(user.id)` becomes `{ url: '/users/42', method: 'put' }`, and a type for the props of each Inertia page. A renamed handler, a missing parameter or a renamed prop fails `tsc` instead of breaking a link or leaving a page empty.
 
-Typed TypeScript route functions for [Laravel for Rust](https://laravel.com/rust/docs) applications, in the style of [Laravel Wayfinder](https://github.com/laravel/wayfinder).
+Typed TypeScript route functions and page props for [Laravel for Rust](https://laravel.com/rust/docs) applications, in the style of [Laravel Wayfinder](https://github.com/laravel/wayfinder).
 
 This is a community package. It is not made, maintained or endorsed by Laravel. Deutsch: [README.de.md](https://github.com/bastianhenneberg/laravel-rust-wayfinder/blob/main/README.de.md).
 
@@ -17,16 +17,18 @@ import { show, update } from '@/actions/app/http/handlers/users';
 - **Typed.** Each function knows its route's parameters: `show()` without a user is a type error.
 - **Small bundles.** Every handler is its own export, so a page bundles only the routes it imports. There is no route table for every visitor, not even on the login page.
 - **Encoded like the framework.** Parameters are percent-encoded as `route!` encodes them (RFC 3986), a wildcard `{*path}` keeps its slashes, and `.` or `..` can't leave the route.
-- **No runtime cost.** The package adds one console command. Nothing runs while the application serves requests.
+- **Props from Rust types.** A page's props are a struct with `#[derive(Page)]`; the compiler checks the handler, and `tsc` checks the page.
+- **No runtime cost.** The package adds one console command, and derives that only build the props a handler renders.
 
 ## Origin
 
-The generator and its TypeScript runtime are adapted from the Wayfinder draft for Laravel for Rust ([laravel/rust-framework#9](https://github.com/laravel/rust-framework/pull/9), MIT), which was closed without being merged. The import paths and the `{ url, method }` shape are the same, so should the framework ship it one day, pages keep working. Compared with the draft it reads only the framework's public route table, so it runs on the released `laravel-rust` 0.2, and it leaves out the draft's typed page props. See `CHANGELOG.md`.
+The generator and its TypeScript runtime are adapted from the Wayfinder draft for Laravel for Rust ([laravel/rust-framework#9](https://github.com/laravel/rust-framework/pull/9), MIT), which was closed without being merged. The import paths and the `{ url, method }` shape are the same, so should the framework ship it one day, pages keep working. Compared with the draft it reads only the framework's public route table, so it runs on the released `laravel-rust` 0.2. The draft's typed page props needed changes to the framework; version 0.2 types them with derives of its own instead (see [Page props](#page-props)). See `CHANGELOG.md`.
 
 ## Requirements
 
 - Rust 1.99 or newer
 - `laravel-rust` 0.2
+- For page props: [`ts-rs`](https://crates.io/crates/ts-rs) 12 in your application, for the types your props use
 - TypeScript in the frontend (tested with 7). No npm package: the runtime comes with the crate, and the command writes it into your application.
 
 ## 1. Install
@@ -148,6 +150,125 @@ The function alone says the method: a `_method` in a query or a parameter is dro
 
 Inertia's `<Form>`, `useForm` and `router` take the plain function: `<Form action={update(user.id)}>`.
 
+## Page props
+
+A page's props are a struct, one per page. `#[derive(Page)]` names the page's component, builds its props field by field, and registers it for `wayfinder:generate`:
+
+```rust,ignore
+use laravel::inertia;
+use laravel_rust_wayfinder::Page;
+use serde::Serialize;
+use ts_rs::TS;
+
+#[derive(Serialize, TS)]
+pub struct ListedUser {
+    name: String,
+    email: String,
+    /// Only a super administrator sees the others.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    is_super_admin: Option<bool>,
+}
+
+/// The users an administrator may edit.
+#[derive(Page)]
+#[page("users/Index")]
+pub struct Index {
+    users: Vec<ListedUser>,
+    /// Where the button for a new user leads.
+    create: String,
+}
+
+pub async fn index() -> laravel::Result<inertia::Page> {
+    let users = Vec::new(); // …
+    Ok(Index { users, create: route!(create)? }.render())
+}
+```
+
+`wayfinder:generate` writes `resources/js/wayfinder/pages.ts`: a type for each page, named after its component, the types its props use, and `PageProps`, which finds a page's props by its component:
+
+```ts
+export type ListedUser = { name: string, email: string, isSuperAdmin?: boolean | null, };
+
+/** The users an administrator may edit. */
+export type UsersIndex = {
+    users: Array<ListedUser>;
+    /** Where the button for a new user leads. */
+    create: string;
+};
+```
+
+```tsx
+import { type PageProps } from '@/wayfinder/pages';
+
+export default function Index({ users, create }: PageProps<'users/Index'>) { … }
+```
+
+A prop that a handler leaves out or renames is a compile error in the handler; one the page reads under an old name is a type error in the page. The component, too, is checked: when `resources/js/pages` has no page for a component, both `wayfinder:generate` and `--check` stop and name it, instead of the page failing with a `500` in production.
+
+### What a field may be
+
+- Any type that implements `Serialize` and `ts_rs::TS`: your own with `#[derive(Serialize, TS)]`, and the standard library's (`String`, numbers, `bool`, `Option`, `Vec`, maps). The serde attributes `rename`, `rename_all`, `skip`, `flatten`, `tag` and `untagged` shape the TypeScript as they shape the JSON.
+- `i64` and `u64` are `number`, as JSON sends them, not ts-rs's default `bigint`.
+- A field with `skip_serializing_if` is only optional in TypeScript with `#[serde(default, skip_serializing_if = "..")]`; without `default`, ts-rs takes it for one that is always there.
+- `laravel::time::Timestamp` and `laravel::Decimal` are sent as text but have no `TS` of their own (ts-rs supports `jiff` 0.2, the framework uses `jiff` 1): mark the field `#[ts(type = "string")]`.
+- `#[page(omit_if_none)]` on an `Option<T>` leaves the prop out when it is `None`, for a prop only some users may see; the page gets `name?: T`.
+- `Deferred<T>` is fetched right after the first render, as Inertia's deferred props are; the page gets `name?: T` until it arrives:
+
+```rust,ignore
+use laravel_rust_wayfinder::{Deferred, Page};
+
+#[derive(Page)]
+#[page("Dashboard")]
+pub struct Dashboard {
+    greeting: String,
+    visits: Deferred<u64>,
+}
+
+Dashboard { greeting, visits: Deferred::new(async move || Ok(Visit::count().await?)).group("stats") }.render()
+```
+
+`.group("..")` fetches it with the others of its group, and `.rescue()` leaves only this prop out when it fails.
+
+### Shared props
+
+The props every page receives, from your Inertia middleware, are a struct with `#[derive(SharedProps)]`. Their type is `SharedData`:
+
+```rust,ignore
+#[derive(SharedProps)]
+pub struct Shared {
+    name: String,
+    sidebar_open: bool,
+}
+
+async fn share(&self, request: &Request) -> laravel::Result<Props> {
+    let mut shared = Shared { name, sidebar_open }.into_props();
+    shared.extend(laravel_rust_localization::inertia::shared(&["app"])); // a package's own shared props
+    Ok(shared)
+}
+```
+
+Tell Inertia about them once, with whatever packages add next to them:
+
+```ts
+import { type SharedData } from '@/wayfinder/pages';
+
+declare module '@inertiajs/core' {
+    export interface InertiaConfig {
+        sharedPageProps: SharedData;
+    }
+}
+```
+
+### Names
+
+Two types with one TypeScript name, two pages with one component, or two `SharedProps` stop the command before it writes, and it names both. Rename a type with `#[ts(rename = "..")]`.
+
+### Why a struct, and why ts-rs
+
+`props! {}` builds props without a type, so nothing can describe them. A struct describes them, and a serializable struct can be rendered as it is too, but then the component stays a string and a field can't be deferred: `#[derive(Page)]` builds the props field by field instead. The TypeScript of the types the props use comes from [ts-rs](https://github.com/Aleph-Alpha/ts-rs), the most widely used crate for it, stable and MIT-licensed; this crate writes only the page types, `SharedData` and `PageProps`.
+
+The framework's own Wayfinder draft ([laravel/rust-framework#631](https://github.com/laravel/rust-framework/pull/631), open) types models, enums and form input with a `#[derive(Wayfinder)]` of its own, but not yet page props. The struct per page is the part that stays when an application moves to it: only the derive on the types its props use changes.
+
 ## Without Inertia
 
 Nothing changes: the functions return plain URLs and methods. Use `show.url(id)` in an `<a href>`, `update.form(id)` on a `<form>`, or `fetch(show.url(id))`.
@@ -185,16 +306,17 @@ The generated files are part of your application: test your pages with them as t
 ## Limitations
 
 - A parameter takes a value, not a model: `show(post.slug)` for `{post:slug}`, not `show(post)`.
-- No types for page props: only the routes are generated.
+- A page's props are one struct; a page rendered with `props! {}` gets no type.
+- Lazy, optional and merged props have no field type yet: render such a page with `props! {}`.
 - A handler with more than one URI gets no function, as `route!` can't link to it either.
 - `.form()` for a `GET` route with a query: the browser replaces the action's query string with the form's fields.
 
 ## Developing
 
 ```sh
-cargo clippy --all-targets --locked -- -D warnings
-cargo test --locked
-WAYFINDER_BLESS=1 cargo test --test generate   # rewrite the fixtures after an intended change
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+WAYFINDER_BLESS=1 cargo test --test generate --test pages   # rewrite the fixtures after an intended change
 npm ci && npm run check && npm test             # the runtime: types, format, lint, Vitest
 cargo deny check
 scripts/rust-like-ci.sh                         # CI's Rust job with the Rust CI pins, in Docker

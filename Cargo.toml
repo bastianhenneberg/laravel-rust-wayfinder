@@ -1,18 +1,25 @@
 [package]
 name = "laravel-rust-wayfinder"
-version = "0.1.1"
-edition = "2024"
-rust-version = "1.99"
-description = "Typed TypeScript functions for the routes of a Laravel for Rust application, in the style of Laravel Wayfinder."
-license = "MIT"
-repository = "https://github.com/bastianhenneberg/laravel-rust-wayfinder"
+version = "0.2.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "Typed TypeScript for the routes and Inertia page props of a Laravel for Rust application, in the style of Laravel Wayfinder."
+license.workspace = true
+repository.workspace = true
 readme = "README.md"
 keywords = ["laravel", "wayfinder", "typescript", "routes", "inertia"]
 categories = ["web-programming", "development-tools"]
 include = ["/src/**", "/resources/js/wayfinder.ts", "/Cargo.toml", "/README.md", "/LICENSE", "/CHANGELOG.md"]
 
 [dependencies]
-laravel-rust = { version = "0.2.0", default-features = false }
+laravel-rust = { version = "0.2.0", default-features = false, features = ["inertia"] }
+laravel-rust-wayfinder-macros = { version = "=0.2.0", path = "macros" }
+# `Deferred` holds what serializes; the framework's Inertia props rest on it (MIT or Apache-2.0).
+serde = "1"
+# Registers each page where its struct is declared; the framework collects its services the same way (MIT or Apache-2.0).
+inventory = "0.3"
+# Turns the Rust types of page props into TypeScript, serde attributes included (MIT); see the README for the choice.
+ts-rs = { version = "12", features = ["serde-compat"] }
 # Writes each file next to its place under a random name, removed again if writing fails (MIT or Apache-2.0).
 # laravel-rust depends on it already, through laravel-rust-http.
 tempfile = "3.27"
@@ -27,9 +34,22 @@ unicode-ident = "1.0"
 # The route URL fixture is JSON; it comes with the framework already (MIT or Apache-2.0).
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+serde = { version = "1", features = ["derive"] }
+
+[workspace]
+members = ["macros"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/bastianhenneberg/laravel-rust-wayfinder"
+
+[lints]
+workspace = true
 
 # Lint set of the Pragmatic Rust Guidelines (M-STATIC-VERIFICATION), plus the rules of AGENTS.md.
-[lints.rust]
+[workspace.lints.rust]
 unsafe_code = "forbid"
 rust_2018_idioms = { level = "warn", priority = -1 }
 ambiguous_negative_literals = "warn"
@@ -39,7 +59,7 @@ redundant_lifetimes = "warn"
 trivial_numeric_casts = "warn"
 unused_lifetimes = "warn"
 
-[lints.clippy]
+[workspace.lints.clippy]
 cargo = { level = "warn", priority = -1 }
 complexity = { level = "warn", priority = -1 }
 correctness = { level = "warn", priority = -1 }

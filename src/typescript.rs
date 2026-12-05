@@ -241,7 +241,7 @@ fn segments(segments: &[Segment]) -> String {
 }
 
 /// Text for a doc comment, which a `*/`, as in the URI `/files/*/raw`, would otherwise end.
-fn comment(text: &str) -> String {
+pub(crate) fn comment(text: &str) -> String {
     text.replace("*/", "*\\/")
 }
 
@@ -334,7 +334,7 @@ fn is_js_identifier(name: &str) -> bool {
 }
 
 /// An object type's property name: quoted unless it's an identifier.
-fn property(name: &str) -> String {
+pub(crate) fn property(name: &str) -> String {
     if is_js_identifier(name) {
         name.to_owned()
     } else {
@@ -343,7 +343,7 @@ fn property(name: &str) -> String {
 }
 
 /// A single-quoted string literal.
-fn quote(text: &str) -> String {
+pub(crate) fn quote(text: &str) -> String {
     let mut quoted = String::with_capacity(text.len() + 2);
     quoted.push('\'');
     for character in text.chars() {

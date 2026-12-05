@@ -40,16 +40,16 @@ jobs:
             - name: Check formatting
               run: cargo fmt --all --check
             - name: Lint
-              run: cargo clippy --all-targets --all-features --locked -- -D warnings
+              run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
             - name: Test
-              run: cargo test --all-features --locked
+              run: cargo test --workspace --all-features --locked
             - name: Docs
-              run: cargo doc --no-deps --all-features --locked
+              run: cargo doc --workspace --no-deps --all-features --locked
               env:
                   RUSTDOCFLAGS: -D warnings
-            # Builds the packaged crate on its own, as crates.io will.
+            # Builds the packaged crates on their own, as crates.io will.
             - name: Package
-              run: cargo package --locked
+              run: cargo package --workspace --locked
 
     # The lockfile holds the newest laravel-rust; Cargo.toml promises the crate works with the oldest it allows,
     # too. The minimum is read from Cargo.toml, so raising it there moves this job along.
@@ -68,14 +68,14 @@ jobs:
             - name: Use the oldest laravel-rust Cargo.toml allows
               run: |
                   minimum=$(cargo metadata --format-version 1 --no-deps --locked |
-                      jq -r '[.packages[0].dependencies[] | select(.name == "laravel-rust") | .req] | unique
+                      jq -r '[.packages[] | select(.name == "laravel-rust-wayfinder") | .dependencies[] | select(.name == "laravel-rust") | .req] | unique
                           | if length == 1 then .[0] else error("requirements differ: \(.)") end')
                   echo "laravel-rust $minimum"
                   cargo update -p laravel-rust --precise "${minimum#^}"
             - name: Lint
-              run: cargo clippy --all-targets --all-features -- -D warnings
+              run: cargo clippy --workspace --all-targets --all-features -- -D warnings
             - name: Test
-              run: cargo test --all-features
+              run: cargo test --workspace --all-features
 
     # The newest stable, which .github/rust-version will be raised to: a new clippy lint or a changed test shows up
     # here as a warning before it matters, without turning main red.
@@ -92,11 +92,11 @@ jobs:
             - name: Lint
               id: lint
               continue-on-error: true
-              run: cargo clippy --all-targets --all-features --locked -- -D warnings
+              run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
             - name: Test
               id: test
               continue-on-error: true
-              run: cargo test --all-features --locked
+              run: cargo test --workspace --all-features --locked
             - name: Warn
               if: steps.lint.outcome == 'failure' || steps.test.outcome == 'failure'
               env:
@@ -115,7 +115,7 @@ jobs:
                   toolchain: '1.99'
             - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
             - name: Check
-              run: cargo check --all-targets --all-features --locked
+              run: cargo check --workspace --all-targets --all-features --locked
 
     dependencies:
         name: Dependencies

@@ -21,6 +21,8 @@ export default defineConfig({
         ignorePatterns: [
             '**/*.md',
             'tests/fixtures/generated/actions/**',
+            // ts-rs writes the types the props use on one line each, and applications leave the file unformatted too.
+            'tests/fixtures/generated/wayfinder/pages.ts',
             'tests/fixtures/route-urls.json',
             '.agents/**',
             'skills-lock.json',

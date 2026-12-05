@@ -1,8 +1,8 @@
 # Laravel Rust Wayfinder
 
-Dein Frontend verlinkt deine Rust-Handler, statt URLs abzutippen. `wayfinder:generate` schreibt für jeden Handler eine typisierte TypeScript-Funktion: Aus `update(user.id)` wird `{ url: '/users/42', method: 'put' }`, und ein umbenannter Handler oder ein fehlender Parameter fällt bei `tsc` auf, statt einen Link zu brechen.
+Dein Frontend verlinkt deine Rust-Handler, statt URLs abzutippen, und kennt die Props jeder Seite, statt sie abzuschreiben. `wayfinder:generate` schreibt für jeden Handler eine typisierte TypeScript-Funktion – aus `update(user.id)` wird `{ url: '/users/42', method: 'put' }` – und für jede Inertia-Seite einen Typ ihrer Props. Ein umbenannter Handler, ein fehlender Parameter oder eine umbenannte Prop fällt bei `tsc` auf, statt einen Link zu brechen oder eine Seite leer zu lassen.
 
-Typisierte TypeScript-Routenfunktionen für Anwendungen mit [Laravel for Rust](https://laravel.com/rust/docs), im Stil von [Laravel Wayfinder](https://github.com/laravel/wayfinder).
+Typisierte TypeScript-Routenfunktionen und Seiten-Props für Anwendungen mit [Laravel for Rust](https://laravel.com/rust/docs), im Stil von [Laravel Wayfinder](https://github.com/laravel/wayfinder).
 
 Dies ist ein Community-Paket. Es wird nicht von Laravel erstellt, gepflegt oder empfohlen. English: [README.md](https://github.com/bastianhenneberg/laravel-rust-wayfinder/blob/main/README.md).
 
@@ -17,16 +17,18 @@ import { show, update } from '@/actions/app/http/handlers/users';
 - **Typisiert.** Jede Funktion kennt die Parameter ihrer Route: `show()` ohne Benutzer ist ein Typfehler.
 - **Kleine Bundles.** Jeder Handler ist ein eigener Export, eine Seite bündelt also nur die Routen, die sie importiert. Es gibt keine Routentabelle für jeden Besucher, auch nicht auf der Login-Seite.
 - **Kodiert wie das Framework.** Parameter werden prozentkodiert wie bei `route!` (RFC 3986), ein Platzhalter `{*path}` behält seine Schrägstriche, und `.` oder `..` können die Route nicht verlassen.
-- **Keine Laufzeitkosten.** Das Paket fügt einen Konsolenbefehl hinzu. Während die Anwendung Anfragen beantwortet, läuft nichts davon.
+- **Props aus Rust-Typen.** Die Props einer Seite sind ein Struct mit `#[derive(Page)]`; der Compiler prüft den Handler, `tsc` die Seite.
+- **Keine Laufzeitkosten.** Das Paket fügt einen Konsolenbefehl hinzu und Derives, die nur die Props bauen, die ein Handler rendert.
 
 ## Herkunft
 
-Generator und TypeScript-Laufzeit sind aus dem Wayfinder-Entwurf für Laravel for Rust übernommen ([laravel/rust-framework#9](https://github.com/laravel/rust-framework/pull/9), MIT), der ungemergt geschlossen wurde. Importpfade und die Form `{ url, method }` sind dieselben: Liefert das Framework das eines Tages selbst, funktionieren die Seiten weiter. Anders als der Entwurf liest das Paket nur die öffentliche Routentabelle des Frameworks und läuft deshalb auf dem veröffentlichten `laravel-rust` 0.2; die typisierten Seiten-Props des Entwurfs fehlen. Siehe `CHANGELOG.md`.
+Generator und TypeScript-Laufzeit sind aus dem Wayfinder-Entwurf für Laravel for Rust übernommen ([laravel/rust-framework#9](https://github.com/laravel/rust-framework/pull/9), MIT), der ungemergt geschlossen wurde. Importpfade und die Form `{ url, method }` sind dieselben: Liefert das Framework das eines Tages selbst, funktionieren die Seiten weiter. Anders als der Entwurf liest das Paket nur die öffentliche Routentabelle des Frameworks und läuft deshalb auf dem veröffentlichten `laravel-rust` 0.2. Die typisierten Seiten-Props des Entwurfs brauchten Änderungen am Framework; Version 0.2 typisiert sie stattdessen mit eigenen Derives (siehe [Seiten-Props](#seiten-props)). Siehe `CHANGELOG.md`.
 
 ## Voraussetzungen
 
 - Rust 1.99 oder neuer
 - `laravel-rust` 0.2
+- Für Seiten-Props: [`ts-rs`](https://crates.io/crates/ts-rs) 12 in deiner Anwendung, für die Typen, die deine Props nutzen
 - TypeScript im Frontend (geprüft mit 7). Kein npm-Paket: Die Laufzeit kommt mit der Crate, und der Befehl schreibt sie in deine Anwendung.
 
 ## 1. Installieren
@@ -148,6 +150,125 @@ Die Methode bestimmt allein die Funktion: Ein `_method` in einer Query oder eine
 
 Inertias `<Form>`, `useForm` und `router` nehmen die Funktion selbst: `<Form action={update(user.id)}>`.
 
+## Seiten-Props
+
+Die Props einer Seite sind ein Struct, eines je Seite. `#[derive(Page)]` nennt die Komponente der Seite, baut ihre Props Feld für Feld und meldet sie für `wayfinder:generate` an:
+
+```rust,ignore
+use laravel::inertia;
+use laravel_rust_wayfinder::Page;
+use serde::Serialize;
+use ts_rs::TS;
+
+#[derive(Serialize, TS)]
+pub struct ListedUser {
+    name: String,
+    email: String,
+    /// Nur ein Super-Administrator sieht die anderen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    is_super_admin: Option<bool>,
+}
+
+/// Die Benutzer, die ein Administrator bearbeiten darf.
+#[derive(Page)]
+#[page("users/Index")]
+pub struct Index {
+    users: Vec<ListedUser>,
+    /// Wohin der Knopf für einen neuen Benutzer führt.
+    create: String,
+}
+
+pub async fn index() -> laravel::Result<inertia::Page> {
+    let users = Vec::new(); // …
+    Ok(Index { users, create: route!(create)? }.render())
+}
+```
+
+`wayfinder:generate` schreibt `resources/js/wayfinder/pages.ts`: einen Typ je Seite, benannt nach ihrer Komponente, die Typen, die ihre Props nutzen, und `PageProps`, das die Props einer Seite über ihre Komponente findet:
+
+```ts
+export type ListedUser = { name: string, email: string, isSuperAdmin?: boolean | null, };
+
+/** Die Benutzer, die ein Administrator bearbeiten darf. */
+export type UsersIndex = {
+    users: Array<ListedUser>;
+    /** Wohin der Knopf für einen neuen Benutzer führt. */
+    create: string;
+};
+```
+
+```tsx
+import { type PageProps } from '@/wayfinder/pages';
+
+export default function Index({ users, create }: PageProps<'users/Index'>) { … }
+```
+
+Eine Prop, die ein Handler weglässt oder umbenennt, ist ein Compile-Fehler im Handler; eine, die die Seite noch unter dem alten Namen liest, ein Typfehler in der Seite. Auch die Komponente wird geprüft: Fehlt unter `resources/js/pages` die Seite zu einer Komponente, halten `wayfinder:generate` und `--check` an und nennen sie, statt dass die Seite in Produktion mit einem `500` scheitert.
+
+### Was ein Feld sein darf
+
+- Jeder Typ mit `Serialize` und `ts_rs::TS`: eigene mit `#[derive(Serialize, TS)]` und die der Standardbibliothek (`String`, Zahlen, `bool`, `Option`, `Vec`, Maps). Die serde-Attribute `rename`, `rename_all`, `skip`, `flatten`, `tag` und `untagged` formen das TypeScript, wie sie das JSON formen.
+- `i64` und `u64` sind `number`, wie JSON sie schickt, nicht `bigint` wie bei ts-rs üblich.
+- Ein Feld mit `skip_serializing_if` ist in TypeScript nur mit `#[serde(default, skip_serializing_if = "..")]` optional; ohne `default` hält ts-rs es für eines, das immer da ist.
+- `laravel::time::Timestamp` und `laravel::Decimal` werden als Text geschickt, haben aber kein eigenes `TS` (ts-rs unterstützt `jiff` 0.2, das Framework nutzt `jiff` 1): Markiere das Feld mit `#[ts(type = "string")]`.
+- `#[page(omit_if_none)]` an einem `Option<T>` lässt die Prop weg, wenn sie `None` ist, für eine Prop, die nur manche Benutzer sehen dürfen; die Seite bekommt `name?: T`.
+- `Deferred<T>` wird gleich nach dem ersten Rendern geholt, wie Inertias Deferred Props; die Seite bekommt `name?: T`, bis es da ist:
+
+```rust,ignore
+use laravel_rust_wayfinder::{Deferred, Page};
+
+#[derive(Page)]
+#[page("Dashboard")]
+pub struct Dashboard {
+    greeting: String,
+    visits: Deferred<u64>,
+}
+
+Dashboard { greeting, visits: Deferred::new(async move || Ok(Visit::count().await?)).group("stats") }.render()
+```
+
+`.group("..")` holt es mit den anderen seiner Gruppe, `.rescue()` lässt nur diese Prop weg, wenn sie scheitert.
+
+### Gemeinsame Props
+
+Die Props, die jede Seite aus deiner Inertia-Middleware bekommt, sind ein Struct mit `#[derive(SharedProps)]`. Ihr Typ heißt `SharedData`:
+
+```rust,ignore
+#[derive(SharedProps)]
+pub struct Shared {
+    name: String,
+    sidebar_open: bool,
+}
+
+async fn share(&self, request: &Request) -> laravel::Result<Props> {
+    let mut shared = Shared { name, sidebar_open }.into_props();
+    shared.extend(laravel_rust_localization::inertia::shared(&["app"])); // die eigenen gemeinsamen Props eines Pakets
+    Ok(shared)
+}
+```
+
+Sag Inertia einmal Bescheid, zusammen mit dem, was Pakete daneben beitragen:
+
+```ts
+import { type SharedData } from '@/wayfinder/pages';
+
+declare module '@inertiajs/core' {
+    export interface InertiaConfig {
+        sharedPageProps: SharedData;
+    }
+}
+```
+
+### Namen
+
+Zwei Typen mit einem TypeScript-Namen, zwei Seiten mit einer Komponente oder zwei `SharedProps` halten den Befehl an, bevor er schreibt, und er nennt beide. Einen Typ benennst du mit `#[ts(rename = "..")]` um.
+
+### Warum ein Struct, und warum ts-rs
+
+`props! {}` baut Props ohne Typ, also kann nichts sie beschreiben. Ein Struct beschreibt sie, und ein serialisierbares Struct ließe sich auch so rendern – dann bliebe die Komponente aber ein String, und kein Feld könnte nachgeladen werden. `#[derive(Page)]` baut die Props deshalb Feld für Feld. Das TypeScript der Typen, die die Props nutzen, kommt von [ts-rs](https://github.com/Aleph-Alpha/ts-rs), der verbreitetsten Crate dafür, stabil und MIT-lizenziert; diese Crate schreibt nur die Seitentypen, `SharedData` und `PageProps`.
+
+Der Wayfinder-Entwurf des Frameworks selbst ([laravel/rust-framework#631](https://github.com/laravel/rust-framework/pull/631), offen) typisiert Modelle, Enums und Formulareingaben mit einem eigenen `#[derive(Wayfinder)]`, Seiten-Props aber noch nicht. Das Struct je Seite ist der Teil, der bleibt, wenn eine Anwendung dorthin wechselt: Nur das Derive an den Typen ihrer Props ändert sich.
+
 ## Ohne Inertia
 
 Es ändert sich nichts: Die Funktionen liefern einfache URLs und Methoden. Nutze `show.url(id)` in einem `<a href>`, `update.form(id)` an einem `<form>` oder `fetch(show.url(id))`.
@@ -185,16 +306,17 @@ Die erzeugten Dateien gehören zu deiner Anwendung: Teste deine Seiten mit ihnen
 ## Grenzen
 
 - Ein Parameter nimmt einen Wert, kein Modell: `show(post.slug)` für `{post:slug}`, nicht `show(post)`.
-- Keine Typen für Seiten-Props: Erzeugt werden nur die Routen.
+- Die Props einer Seite sind ein Struct; eine Seite, die mit `props! {}` gerendert wird, bekommt keinen Typ.
+- Lazy-, Optional- und Merge-Props haben noch keinen Feldtyp: Rendere eine solche Seite mit `props! {}`.
 - Ein Handler mit mehr als einer URI bekommt keine Funktion, weil auch `route!` ihn nicht verlinken kann.
 - `.form()` für eine `GET`-Route mit Query: Der Browser ersetzt den Query-String der Action durch die Formularfelder.
 
 ## Entwickeln
 
 ```sh
-cargo clippy --all-targets --locked -- -D warnings
-cargo test --locked
-WAYFINDER_BLESS=1 cargo test --test generate   # die Fixtures nach einer gewollten Änderung neu schreiben
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+WAYFINDER_BLESS=1 cargo test --test generate --test pages   # die Fixtures nach einer gewollten Änderung neu schreiben
 npm ci && npm run check && npm test             # die Laufzeit: Typen, Format, Lint, Vitest
 cargo deny check
 scripts/rust-like-ci.sh                         # der Rust-Job der CI mit ihrer Rust-Version, in Docker
