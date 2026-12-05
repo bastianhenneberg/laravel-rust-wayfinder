@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-wayfinder"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.99"
 description = "Typed TypeScript functions for the routes of a Laravel for Rust application, in the style of Laravel Wayfinder."
@@ -16,6 +16,9 @@ laravel-rust = { version = "0.2.0", default-features = false }
 # Writes each file next to its place under a random name, removed again if writing fails (MIT or Apache-2.0).
 # laravel-rust depends on it already, through laravel-rust-http.
 tempfile = "3.27"
+# Compares file names in NFC, as macOS may list them decomposed (Unicode-3.0, ICU4X). laravel-rust depends on it
+# already, through `url` and `idna`.
+icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
 
 [dev-dependencies]
 # The route URL fixture is JSON; it comes with the framework already (MIT or Apache-2.0).

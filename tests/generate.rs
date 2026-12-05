@@ -407,6 +407,26 @@ async fn a_symbolic_link_of_yours_among_the_actions_stays() {
     assert_eq!(read(&theirs), generated);
 }
 
+#[tokio::test]
+async fn a_generated_file_listed_in_decomposed_form_is_not_stale() {
+    let dir = temp_dir();
+    let app = app(dir.path(), WayfinderServiceProvider::new());
+    app.command("wayfinder:generate").await.assert_successful();
+
+    // How macOS's HFS+ lists `grüße.ts`, which is written composed.
+    let actions = dir.path().join("resources/js/actions/generate");
+    let decomposed = actions.join("gru\u{308}\u{df}e.ts");
+    fs::rename(actions.join("grüße.ts"), &decomposed).unwrap();
+    fs::copy(&decomposed, actions.join("grüße.ts")).unwrap();
+
+    app.command("wayfinder:generate --check").await.assert_successful();
+    app.command("wayfinder:generate")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("0 files changed, 0 removed.");
+    assert!(decomposed.exists());
+}
+
 #[cfg(unix)]
 #[tokio::test]
 async fn generated_files_get_the_permissions_of_any_new_file() {

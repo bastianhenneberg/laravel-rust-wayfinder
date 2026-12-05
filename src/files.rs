@@ -5,6 +5,7 @@ use std::fs;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
+use icu_normalizer::ComposingNormalizerBorrowed;
 use laravel::ErrorContext as _;
 
 use crate::typescript::HEADER;
@@ -161,10 +162,19 @@ fn stale(dir: &Path, files: &BTreeMap<PathBuf, String>) -> laravel::Result<Vec<P
         .into_iter()
         .filter(|path| {
             path.extension().is_some_and(|extension| extension == "ts")
-                && !files.contains_key(path.strip_prefix(dir).unwrap_or(path))
+                && !files.contains_key(&composed(path.strip_prefix(dir).unwrap_or(path)))
         })
         .filter_map(|path| starts_with_header(&path).map(|ours| ours.then_some(path)).transpose())
         .collect()
+}
+
+/// `path` in Unicode's composed form, NFC, as the generated paths are: a file system may list
+/// `grüße.ts` decomposed, as `gru\u{308}ße.ts`, as macOS's HFS+ does.
+fn composed(path: &Path) -> PathBuf {
+    path.to_str().map_or_else(
+        || path.to_path_buf(),
+        |path| PathBuf::from(ComposingNormalizerBorrowed::new_nfc().normalize(path).into_owned()),
+    )
 }
 
 /// The plain files below `dir`, through its directories but not through symbolic links.

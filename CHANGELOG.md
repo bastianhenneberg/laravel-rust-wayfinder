@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.1.1 – 2026-12-05
+
+### Fixed
+
+- A handler with a Unicode name, such as `grüße::sag_über`, gets its action (`sagÜber`) instead of being
+  left out without a word as a route without a handler. Every Rust identifier is a TypeScript one too.
+  Applications without such handlers get the same files as before. File names are compared in NFC, the
+  form Rust writes identifiers in, so a file system that lists them decomposed, as macOS's HFS+ does,
+  doesn't make a current file look stale.
+- A failed write no longer leaves its temporary file behind, which stopped every later run until it was
+  deleted by hand. Each file is now written under a new random name next to it and renamed into place;
+  if writing fails, that file is removed again.
+- A generated file the command can't read is reported as such, instead of as a file of your own or, with
+  `--check`, as out of date.
+
+### Changed
+
+- Inside: a handler is parsed into its module and function once, and warnings, left-out routes and methods
+  are types rather than text. The messages are the same.
+- New dependencies: `tempfile` and `icu_normalizer`, which `laravel-rust` already depends on.
+
 ## 0.1.0 – 2026-12-04
 
 First release. The generator and its TypeScript runtime are adapted from the Wayfinder draft for Laravel

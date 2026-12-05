@@ -1,6 +1,6 @@
 {
     "name": "laravel-rust-wayfinder",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "private": true,
     "description": "Checks and tests for the TypeScript runtime that laravel-rust-wayfinder writes into an application. Not published to npm: the runtime ships inside the crate.",
     "type": "module",
