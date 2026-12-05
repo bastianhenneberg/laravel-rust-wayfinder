@@ -13,6 +13,9 @@ include = ["/src/**", "/resources/js/wayfinder.ts", "/Cargo.toml", "/README.md",
 
 [dependencies]
 laravel-rust = { version = "0.2.0", default-features = false }
+# Writes each file next to its place under a random name, removed again if writing fails (MIT or Apache-2.0).
+# laravel-rust depends on it already, through laravel-rust-http.
+tempfile = "3.27"
 
 [dev-dependencies]
 # The route URL fixture is JSON; it comes with the framework already (MIT or Apache-2.0).

@@ -1,7 +1,7 @@
 //! Writing the generated files, and finding those that are out of date or in the way.
 
 use std::collections::BTreeMap;
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
@@ -24,8 +24,7 @@ pub(crate) struct InTheWay {
 }
 
 /// The paths in `dir` that keep the command from writing: a file of your own where a generated
-/// file or its temporary file goes, or a symbolic link on the way to one, which could lead the
-/// writing elsewhere.
+/// file goes, or a symbolic link on the way to one, which could lead the writing elsewhere.
 pub(crate) fn in_the_way(dir: &Path, files: &BTreeMap<PathBuf, String>) -> laravel::Result<Vec<InTheWay>> {
     let mut found = BTreeMap::new();
     for path in files.keys() {
@@ -46,34 +45,24 @@ fn in_the_way_of(dir: &Path, path: &Path) -> laravel::Result<Option<(PathBuf, &'
     for component in path.components() {
         on_the_way.push(component);
         let Some(metadata) = metadata(&on_the_way)? else { break };
-        if let Some(reason) = obstacle(&on_the_way, &metadata, on_the_way == target) {
+        if let Some(reason) = obstacle(&on_the_way, &metadata, on_the_way == target)? {
             return Ok(Some((on_the_way, reason)));
         }
     }
-    let temporary = temporary(&target);
-    Ok(metadata(&temporary)?.map(|metadata| {
-        let reason = if metadata.is_symlink() {
-            SYMBOLIC_LINK
-        } else {
-            "where the command puts a file while writing it: left from an interrupted run, or yours"
-        };
-        (temporary, reason)
-    }))
+    Ok(None)
 }
 
-const SYMBOLIC_LINK: &str = "a symbolic link, which the command doesn't write through";
-
 /// Why the command can't write at or through `path`, if it can't.
-fn obstacle(path: &Path, metadata: &fs::Metadata, is_target: bool) -> Option<&'static str> {
-    if metadata.is_symlink() {
-        Some(SYMBOLIC_LINK)
+fn obstacle(path: &Path, metadata: &fs::Metadata, is_target: bool) -> laravel::Result<Option<&'static str>> {
+    Ok(if metadata.is_symlink() {
+        Some("a symbolic link, which the command doesn't write through")
     } else if is_target && metadata.is_dir() {
         Some("a directory where the command writes a file")
     } else if is_target {
-        (!starts_with_header(path)).then_some("doesn't start with the line that says the command wrote it")
+        (!starts_with_header(path)?).then_some("doesn't start with the line that says the command wrote it")
     } else {
         (!metadata.is_dir()).then_some("a file where the command needs a directory")
-    }
+    })
 }
 
 /// Write the files that changed into `dir`, and remove generated files that are no longer
@@ -101,12 +90,13 @@ pub(crate) fn write(dir: &Path, files: &BTreeMap<PathBuf, String>) -> laravel::R
 
 /// The files in `dir` that [`write`] would change or remove.
 pub(crate) fn outdated(dir: &Path, files: &BTreeMap<PathBuf, String>) -> laravel::Result<Vec<PathBuf>> {
-    let mut outdated: Vec<PathBuf> = files
-        .iter()
-        .map(|(path, contents)| (dir.join(path), contents))
-        .filter(|(path, contents)| !is_current(path, contents))
-        .map(|(path, _)| path)
-        .collect();
+    let mut outdated = Vec::new();
+    for (path, contents) in files {
+        let path = dir.join(path);
+        if !is_current(&path, contents)? {
+            outdated.push(path);
+        }
+    }
     outdated.extend(stale(dir, files)?);
     Ok(outdated)
 }
@@ -119,38 +109,47 @@ fn metadata(path: &Path) -> laravel::Result<Option<fs::Metadata>> {
     }
 }
 
-fn starts_with_header(path: &Path) -> bool {
-    fs::read_to_string(path).is_ok_and(|contents| contents.starts_with(HEADER))
+fn starts_with_header(path: &Path) -> laravel::Result<bool> {
+    Ok(text(path)?.is_some_and(|contents| contents.starts_with(HEADER)))
 }
 
-fn is_current(path: &Path, contents: &str) -> bool {
-    fs::read_to_string(path).is_ok_and(|current| current == contents)
+fn is_current(path: &Path, contents: &str) -> laravel::Result<bool> {
+    Ok(text(path)?.is_some_and(|current| current == contents))
 }
 
-/// Where [`write_file`] puts the contents of `path` before they replace it.
-fn temporary(path: &Path) -> PathBuf {
-    let mut temporary = path.as_os_str().to_owned();
-    temporary.push(".wayfinder-tmp");
-    temporary.into()
+/// The text of `path`, or `None` when there is no file or it isn't text, as no generated file is.
+fn text(path: &Path) -> laravel::Result<Option<String>> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::InvalidData) => Ok(None),
+        Err(error) => Err(error).with_context(|| format!("can't read {}", path.display())),
+    }
 }
 
 /// Replace a file in one step, so Vite and `tsc` never see it half written, unless it's already
-/// current. Returns whether it changed. The temporary file must not exist yet, so neither a
-/// file nor a symbolic link there is written to.
-fn write_file(path: &Path, contents: &str) -> io::Result<bool> {
-    if is_current(path, contents) {
+/// current. Returns whether it changed.
+fn write_file(path: &Path, contents: &str) -> laravel::Result<bool> {
+    if is_current(path, contents)? {
         return Ok(false);
     }
+    replace(path, contents)?;
+    Ok(true)
+}
+
+/// Write `contents` to a new file with a random name next to `path`, then rename it to `path`. If
+/// either fails, `Drop` removes the new file again.
+fn replace(path: &Path, contents: &str) -> io::Result<()> {
     let parent = path.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(parent)?;
-    let temporary = temporary(path);
-    OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&temporary)?
-        .write_all(contents.as_bytes())?;
-    fs::rename(&temporary, path)?;
-    Ok(true)
+    let mut builder = tempfile::Builder::new();
+    builder.prefix(".wayfinder-");
+    // As any new file, as `umask` leaves it, rather than the temporary file's owner-only mode.
+    #[cfg(unix)]
+    builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
+    let mut temporary = builder.tempfile_in(parent)?;
+    temporary.write_all(contents.as_bytes())?;
+    temporary.persist(path)?;
+    Ok(())
 }
 
 /// Generated files under `actions/` that are no longer generated: plain `.ts` files that start
@@ -158,14 +157,14 @@ fn write_file(path: &Path, contents: &str) -> io::Result<bool> {
 fn stale(dir: &Path, files: &BTreeMap<PathBuf, String>) -> laravel::Result<Vec<PathBuf>> {
     let actions = dir.join("actions");
     let candidates = files_in(&actions).with_context(|| format!("can't read {}", actions.display()))?;
-    Ok(candidates
+    candidates
         .into_iter()
         .filter(|path| {
             path.extension().is_some_and(|extension| extension == "ts")
                 && !files.contains_key(path.strip_prefix(dir).unwrap_or(path))
-                && starts_with_header(path)
         })
-        .collect())
+        .filter_map(|path| starts_with_header(&path).map(|ours| ours.then_some(path)).transpose())
+        .collect()
 }
 
 /// The plain files below `dir`, through its directories but not through symbolic links.
@@ -199,4 +198,26 @@ fn remove_emptied_directories(file: &Path, root: &Path) -> io::Result<()> {
         fs::remove_dir(directory)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_write_leaves_no_file_behind() {
+        let dir = tempfile::tempdir().unwrap();
+        let in_the_way = dir.path().join("users.ts");
+        fs::create_dir(&in_the_way).unwrap();
+        fs::write(in_the_way.join("mine.ts"), "mine").unwrap();
+
+        replace(&in_the_way, "generated").unwrap_err();
+
+        let left: Vec<_> = fs::read_dir(dir.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(left, ["users.ts"]);
+        assert_eq!(fs::read_to_string(in_the_way.join("mine.ts")).unwrap(), "mine");
+    }
 }
