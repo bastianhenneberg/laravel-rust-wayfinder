@@ -23,7 +23,7 @@ The package runs on laravel-rust 0.3.
 A minor release: the framework's types are part of the public API, and they are those of laravel-rust 0.3. Every
 function of the package and its signature stay.
 
-## 0.2.0 – unreleased
+## 0.2.0 – 2026-12-05
 
 Page props. A minor version, because the crate's public API grows (new types, derives and a generated
 file) and the command may now stop where 0.1 wrote: when a page registered with `#[derive(Page)]` has
