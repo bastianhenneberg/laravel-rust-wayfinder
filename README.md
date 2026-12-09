@@ -24,12 +24,12 @@ import { show, update } from '@/actions/app/http/handlers/users';
 
 ## Origin
 
-The generator and its TypeScript runtime are adapted from the Wayfinder draft for Laravel for Rust ([laravel/rust-framework#9](https://github.com/laravel/rust-framework/pull/9), MIT), which was closed without being merged. The import paths and the `{ url, method }` shape are the same, so should the framework ship it one day, pages keep working. Compared with the draft it reads only the framework's public route table, so it runs on the released `laravel-rust` 0.2. The draft's typed page props needed changes to the framework; version 0.2 types them with derives of its own instead (see [Page props](#page-props)). See `CHANGELOG.md`.
+The generator and its TypeScript runtime are adapted from the Wayfinder draft for Laravel for Rust ([laravel/rust-framework#9](https://github.com/laravel/rust-framework/pull/9), MIT), which was closed without being merged. The import paths and the `{ url, method }` shape are the same, so should the framework ship it one day, pages keep working. Compared with the draft it reads only the framework's public route table, so it runs on the released `laravel-rust` 0.3. The draft's typed page props needed changes to the framework; version 0.2 types them with derives of its own instead (see [Page props](#page-props)). See `CHANGELOG.md`.
 
 ## Requirements
 
 - Rust 1.99 or newer
-- `laravel-rust` 0.2
+- `laravel-rust` 0.3
 - For page props: [`ts-rs`](https://crates.io/crates/ts-rs) 12 in your application, for the types your props use
 - TypeScript in the frontend (tested with 7). No npm package: the runtime comes with the crate, and the command writes it into your application.
 

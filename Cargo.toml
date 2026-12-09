@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-wayfinder"
-version = "0.2.0"
+version = "0.3.0"
 edition.workspace = true
 rust-version.workspace = true
 description = "Typed TypeScript for the routes and Inertia page props of a Laravel for Rust application, in the style of Laravel Wayfinder."
@@ -12,7 +12,7 @@ categories = ["web-programming", "development-tools"]
 include = ["/src/**", "/resources/js/wayfinder.ts", "/Cargo.toml", "/README.md", "/LICENSE", "/CHANGELOG.md"]
 
 [dependencies]
-laravel-rust = { version = "0.2.0", default-features = false, features = ["inertia"] }
+laravel-rust = { version = "0.3.0", default-features = false, features = ["inertia"] }
 laravel-rust-wayfinder-macros = { version = "=0.2.0", path = "macros" }
 # `Deferred` holds what serializes; the framework's Inertia props rest on it (MIT or Apache-2.0).
 serde = "1"
@@ -104,7 +104,8 @@ dbg_macro = "deny"
 print_stdout = "warn"
 print_stderr = "warn"
 
-# Laravel for Rust pulls several versions of some crates (e.g. through sqlx and axum); we can't unify them.
+# Laravel for Rust pulls several versions of some crates (e.g. through its database drivers and axum); we can't
+# unify them.
 multiple_crate_versions = "allow"
 # The guidelines allow it because structured `tracing` fields look like format arguments.
 literal_string_with_formatting_args = "allow"

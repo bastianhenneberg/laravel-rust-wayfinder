@@ -24,12 +24,12 @@ import { show, update } from '@/actions/app/http/handlers/users';
 
 ## Herkunft
 
-Generator und TypeScript-Laufzeit sind aus dem Wayfinder-Entwurf für Laravel for Rust übernommen ([laravel/rust-framework#9](https://github.com/laravel/rust-framework/pull/9), MIT), der ungemergt geschlossen wurde. Importpfade und die Form `{ url, method }` sind dieselben: Liefert das Framework das eines Tages selbst, funktionieren die Seiten weiter. Anders als der Entwurf liest das Paket nur die öffentliche Routentabelle des Frameworks und läuft deshalb auf dem veröffentlichten `laravel-rust` 0.2. Die typisierten Seiten-Props des Entwurfs brauchten Änderungen am Framework; Version 0.2 typisiert sie stattdessen mit eigenen Derives (siehe [Seiten-Props](#seiten-props)). Siehe `CHANGELOG.md`.
+Generator und TypeScript-Laufzeit sind aus dem Wayfinder-Entwurf für Laravel for Rust übernommen ([laravel/rust-framework#9](https://github.com/laravel/rust-framework/pull/9), MIT), der ungemergt geschlossen wurde. Importpfade und die Form `{ url, method }` sind dieselben: Liefert das Framework das eines Tages selbst, funktionieren die Seiten weiter. Anders als der Entwurf liest das Paket nur die öffentliche Routentabelle des Frameworks und läuft deshalb auf dem veröffentlichten `laravel-rust` 0.3. Die typisierten Seiten-Props des Entwurfs brauchten Änderungen am Framework; Version 0.2 typisiert sie stattdessen mit eigenen Derives (siehe [Seiten-Props](#seiten-props)). Siehe `CHANGELOG.md`.
 
 ## Voraussetzungen
 
 - Rust 1.99 oder neuer
-- `laravel-rust` 0.2
+- `laravel-rust` 0.3
 - Für Seiten-Props: [`ts-rs`](https://crates.io/crates/ts-rs) 12 in deiner Anwendung, für die Typen, die deine Props nutzen
 - TypeScript im Frontend (geprüft mit 7). Kein npm-Paket: Die Laufzeit kommt mit der Crate, und der Befehl schreibt sie in deine Anwendung.
 
