@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-wayfinder"
-version = "0.3.0"
+version = "0.3.1"
 edition.workspace = true
 rust-version.workspace = true
 description = "Typed TypeScript for the routes and Inertia page props of a Laravel for Rust application, in the style of Laravel Wayfinder."
@@ -13,13 +13,14 @@ include = ["/src/**", "/resources/js/wayfinder.ts", "/Cargo.toml", "/README.md",
 
 [dependencies]
 laravel-rust = { version = "0.3.0", default-features = false, features = ["inertia"] }
-laravel-rust-wayfinder-macros = { version = "=0.2.0", path = "macros" }
+laravel-rust-wayfinder-macros = { version = "=0.2.1", path = "macros" }
 # `Deferred` holds what serializes; the framework's Inertia props rest on it (MIT or Apache-2.0).
 serde = "1"
 # Registers each page where its struct is declared; the framework collects its services the same way (MIT or Apache-2.0).
 inventory = "0.3"
 # Turns the Rust types of page props into TypeScript, serde attributes included (MIT); see the README for the choice.
-ts-rs = { version = "12", features = ["serde-compat"] }
+# `uuid-impl` describes `laravel::str::Uuid`, which is `uuid` 1, as a string.
+ts-rs = { version = "12", features = ["serde-compat", "uuid-impl"] }
 # Writes each file next to its place under a random name, removed again if writing fails (MIT or Apache-2.0).
 # laravel-rust depends on it already, through laravel-rust-http.
 tempfile = "3.27"

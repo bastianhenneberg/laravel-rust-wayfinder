@@ -1,0 +1,24 @@
+error[E0277]: `Timestamp` is named like a framework type that TypeScript sees as text, but isn't one
+  --> tests/ui/typescript_on_own_timestamp.rs:10:24
+   |
+10 |     created_at: Option<Timestamp>,
+   |                        ^^^^^^^^^ not `laravel::time::Timestamp` or `laravel::numeric::Decimal`
+   |
+help: the trait `laravel_rust_wayfinder::__private::TextInTypeScript` is not implemented for `Timestamp`
+  --> tests/ui/typescript_on_own_timestamp.rs:5:1
+   |
+ 5 | struct Timestamp(u64);
+   | ^^^^^^^^^^^^^^^^
+   = note: describe it yourself with `#[ts(as = "..")]` or `#[ts(type = "..")]` on the field, or put it in a type of your own
+help: the following other types implement trait `laravel_rust_wayfinder::__private::TextInTypeScript`
+  --> src/framework_types.rs
+   |
+   | impl TextInTypeScript for laravel::time::Timestamp {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `jiff::timestamp::Timestamp`
+   | impl TextInTypeScript for laravel::numeric::Decimal {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `laravel::numeric::Decimal`
+note: required by a bound in `laravel_rust_wayfinder::__private::is_text_in_typescript`
+  --> src/framework_types.rs
+   |
+   | pub const fn is_text_in_typescript<T: TextInTypeScript + ?Sized>() {}
+   |                                       ^^^^^^^^^^^^^^^^ required by this bound in `is_text_in_typescript`

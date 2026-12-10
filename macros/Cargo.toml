@@ -1,9 +1,9 @@
 [package]
 name = "laravel-rust-wayfinder-macros"
-version = "0.2.0"
+version = "0.2.1"
 edition.workspace = true
 rust-version.workspace = true
-description = "The derive macros of laravel-rust-wayfinder: #[derive(Page)] and #[derive(SharedProps)]. Use them through that crate."
+description = "The macros of laravel-rust-wayfinder: #[derive(Page)], #[derive(SharedProps)] and #[typescript]. Use them through that crate."
 license.workspace = true
 repository.workspace = true
 readme = "README.md"
@@ -17,7 +17,7 @@ proc-macro = true
 [dependencies]
 proc-macro2 = "1"
 quote = "1"
-syn = { version = "2", features = ["full"] }
+syn = { version = "2", features = ["full", "visit-mut"] }
 
 [lints]
 workspace = true

@@ -1,6 +1,6 @@
 # laravel-rust-wayfinder-macros
 
-The derive macros of [laravel-rust-wayfinder](https://crates.io/crates/laravel-rust-wayfinder): `#[derive(Page)]` and `#[derive(SharedProps)]`. Don't depend on this crate yourself: use the derives through `laravel_rust_wayfinder`, whose README explains them. The two crates are released together, with the same version.
+The macros of [laravel-rust-wayfinder](https://crates.io/crates/laravel-rust-wayfinder): `#[derive(Page)]`, `#[derive(SharedProps)]` and `#[typescript]`. Don't depend on this crate yourself: use the macros through `laravel_rust_wayfinder`, whose README explains them. A new version of this crate comes out together with one of that crate, which depends on exactly it.
 
 This is a community package. It is not made, maintained or endorsed by Laravel.
 

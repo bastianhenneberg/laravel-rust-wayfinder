@@ -16,10 +16,13 @@ use laravel::Application;
 use laravel::crypt::{Cipher, Encrypter};
 use laravel::http::Request;
 use laravel::inertia::{self, Props};
+use laravel::numeric::Decimal;
 use laravel::routing::Router;
+use laravel::str::Uuid;
 use laravel::testing::{MakesConsoleRequests, MakesHttpRequests};
+use laravel::time::Timestamp;
 use laravel::view::Html;
-use laravel_rust_wayfinder::{Deferred, Page, SharedProps, WayfinderServiceProvider};
+use laravel_rust_wayfinder::{Deferred, Page, SharedProps, WayfinderServiceProvider, typescript};
 use serde::Serialize;
 use tempfile::TempDir;
 use ts_rs::TS;
@@ -82,6 +85,35 @@ enum Notice {
     },
 }
 
+/// What a user owes, in the framework's types that ts-rs has no `TS` for.
+#[typescript]
+#[derive(Serialize)]
+struct Invoice {
+    id: Uuid,
+    total: Decimal,
+    sent_at: Option<Timestamp>,
+    reminders: Vec<laravel::time::Timestamp>,
+    /// Described by hand, as before `#[typescript]`.
+    #[ts(as = "Option<String>")]
+    paid_at: Option<Timestamp>,
+    #[serde(with = "laravel::time::fmt::serde::timestamp::second::required")]
+    #[ts(type = "number")]
+    due_at: Timestamp,
+    delivery: Delivery,
+}
+
+/// How an invoice reached the user.
+#[typescript]
+#[derive(Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Delivery {
+    #[expect(dead_code, reason = "a variant only the TypeScript needs here")]
+    Mail {
+        opened_at: Option<Timestamp>,
+    },
+    Post(Timestamp),
+}
+
 /// The users an administrator may edit.
 #[derive(Page)]
 #[page("users/Index")]
@@ -94,6 +126,7 @@ struct Index {
     #[page(omit_if_none)]
     super_admins: Option<Pages<String>>,
     activity: Deferred<Vec<String>>,
+    invoices: Vec<Invoice>,
 }
 
 #[derive(Page)]
@@ -120,7 +153,7 @@ fn user() -> ListedUser {
         is_super_admin: None,
         status: Status::OnHold,
         stamps: Stamps {
-            created_at: laravel::time::Timestamp::UNIX_EPOCH,
+            created_at: Timestamp::UNIX_EPOCH,
             deleted_at: None,
         },
     }
@@ -140,6 +173,15 @@ fn index(super_admins: Option<Pages<String>>) -> Index {
         create: "/users/create".to_owned(),
         super_admins,
         activity: Deferred::new(async || Ok(vec!["signed in".to_owned()])).group("activity"),
+        invoices: vec![Invoice {
+            id: Uuid::nil(),
+            total: "12.50".parse().unwrap(),
+            sent_at: Some(Timestamp::UNIX_EPOCH),
+            reminders: Vec::new(),
+            paid_at: None,
+            due_at: Timestamp::UNIX_EPOCH,
+            delivery: Delivery::Post(Timestamp::UNIX_EPOCH),
+        }],
     }
 }
 
@@ -335,6 +377,12 @@ async fn a_page_renders_its_fields_as_props() {
         .missing("super_admins")
         .missing("activity")
         .deferred("activity", &["activity"])
+        .equals("invoices.0.id", "00000000-0000-0000-0000-000000000000")
+        .equals("invoices.0.total", "12.50")
+        .equals("invoices.0.sent_at", "1970-01-01T00:00:00Z")
+        .equals("invoices.0.paid_at", serde_json::Value::Null)
+        .equals("invoices.0.due_at", 0)
+        .equals("invoices.0.delivery.post", "1970-01-01T00:00:00Z")
         .equals("name", "Wayfinder")
         .equals("user", serde_json::Value::Null);
 }

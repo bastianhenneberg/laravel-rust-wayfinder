@@ -2,6 +2,20 @@
 // The props of the Inertia pages, from the Rust types their handlers render.
 
 /**
+ * How an invoice reached the user.
+ */
+export type Delivery = { "mail": { opened_at: string | null, } } | { "post": string };
+
+/**
+ * What a user owes, in the framework's types that ts-rs has no `TS` for.
+ */
+export type Invoice = { id: string, total: string, sent_at: string | null, reminders: Array<string>, 
+/**
+ * Described by hand, as before `#[typescript]`.
+ */
+paid_at: string | null, due_at: number, delivery: Delivery, };
+
+/**
  * A user, as the list shows one.
  */
 export type ListedUser = { id: number, displayName: string, mail: string, avatar: string | null, 
@@ -43,6 +57,7 @@ export type UsersIndex = {
     create: string;
     super_admins?: Pages<string>;
     activity?: Array<string>;
+    invoices: Array<Invoice>;
 };
 
 /** What every page knows. */

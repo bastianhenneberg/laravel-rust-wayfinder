@@ -1,13 +1,18 @@
-//! The derive macros of [`laravel-rust-wayfinder`](https://crates.io/crates/laravel-rust-wayfinder).
-//! Use them through that crate, as `laravel_rust_wayfinder::Page` and
-//! `laravel_rust_wayfinder::SharedProps`; their documentation is there.
+//! The macros of [`laravel-rust-wayfinder`](https://crates.io/crates/laravel-rust-wayfinder).
+//! Use them through that crate, as `laravel_rust_wayfinder::Page`,
+//! `laravel_rust_wayfinder::SharedProps` and `laravel_rust_wayfinder::typescript`; their
+//! documentation is there.
 #![warn(missing_docs)]
+
+mod framework_types;
 
 use proc_macro::TokenStream;
 use proc_macro2::{Span, TokenStream as TokenStream2};
 use quote::{quote, quote_spanned};
 use syn::spanned::Spanned as _;
 use syn::{Attribute, Data, DeriveInput, Expr, ExprLit, Fields, GenericArgument, Lit, LitStr, PathArguments, Type};
+
+use crate::framework_types::{as_text, is_described_by_hand};
 
 /// The props of an Inertia page: `#[derive(Page)]` with `#[page("users/Index")]`.
 #[proc_macro_derive(Page, attributes(page))]
@@ -23,6 +28,73 @@ pub fn derive_shared_props(input: TokenStream) -> TokenStream {
     expand(input.into(), Kind::Shared)
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
+}
+
+/// A type the props use, described to TypeScript: `#[typescript]` in place of `#[derive(ts_rs::TS)]`.
+#[proc_macro_attribute]
+pub fn typescript(arguments: TokenStream, item: TokenStream) -> TokenStream {
+    typescript_item(&arguments.into(), item.into())
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+fn typescript_item(arguments: &TokenStream2, item: TokenStream2) -> syn::Result<TokenStream2> {
+    if !arguments.is_empty() {
+        return Err(syn::Error::new(
+            arguments.span(),
+            "`#[typescript]` takes no arguments: say the rest with `#[ts(..)]`",
+        ));
+    }
+    let mut input: DeriveInput = syn::parse2(item)?;
+    if let Some(derive) = input.attrs.iter().find(|attr| derives_ts(attr)) {
+        return Err(syn::Error::new(
+            derive.span(),
+            "`#[typescript]` derives `TS` itself: take `TS` out of this `#[derive(..)]`",
+        ));
+    }
+    let fields: Vec<&mut syn::Field> = match &mut input.data {
+        Data::Struct(data) => data.fields.iter_mut().collect(),
+        Data::Enum(data) => data
+            .variants
+            .iter_mut()
+            .flat_map(|variant| variant.fields.iter_mut())
+            .collect(),
+        Data::Union(data) => {
+            return Err(syn::Error::new(
+                data.union_token.span,
+                "ts-rs describes structs and enums, not unions",
+            ));
+        }
+    };
+    let mut checks = TokenStream2::new();
+    for field in fields {
+        if is_described_by_hand(&field.attrs) {
+            continue;
+        }
+        if let Some(text) = as_text(&field.ty) {
+            let ty = text.ty;
+            let ty = quote!(#ty).to_string();
+            field.attrs.push(syn::parse_quote!(#[ts(as = #ty)]));
+            checks.extend(text.checks);
+        }
+    }
+    Ok(quote! {
+        #[derive(::ts_rs::TS)]
+        #input
+        #checks
+    })
+}
+
+/// `#[derive(.., TS)]`, which would derive `TS` a second time.
+fn derives_ts(attr: &Attribute) -> bool {
+    attr.path().is_ident("derive")
+        && attr
+            .parse_args_with(syn::punctuated::Punctuated::<syn::Path, syn::Token![,]>::parse_terminated)
+            .is_ok_and(|paths| {
+                paths
+                    .iter()
+                    .any(|path| path.segments.last().is_some_and(|last| last.ident == "TS"))
+            })
 }
 
 #[derive(Clone, Copy)]

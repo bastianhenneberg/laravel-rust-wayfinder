@@ -91,6 +91,48 @@ pub use laravel_rust_wayfinder_macros::Page;
 /// ```
 pub use laravel_rust_wayfinder_macros::SharedProps;
 
+/// A type the props use, described to TypeScript: `#[typescript]` in place of
+/// `#[derive(ts_rs::TS)]`, which also knows the framework's types that ts-rs doesn't.
+///
+/// ```
+/// use laravel::numeric::Decimal;
+/// use laravel::str::Uuid;
+/// use laravel::time::Timestamp;
+/// use laravel_rust_wayfinder::typescript;
+/// use serde::Serialize;
+/// use ts_rs::TS as _;
+///
+/// #[typescript]
+/// #[derive(Serialize)]
+/// struct ListedInvoice {
+///     id: Uuid,
+///     total: Decimal,
+///     sent_at: Option<Timestamp>,
+///     #[serde(with = "laravel::time::fmt::serde::timestamp::second::required")]
+///     #[ts(type = "number")]
+///     due_at: Timestamp,
+/// }
+///
+/// assert_eq!(
+///     ListedInvoice::decl(&Default::default()),
+///     "type ListedInvoice = { id: string, total: string, sent_at: string | null, due_at: number, };",
+/// );
+/// ```
+///
+/// `laravel::time::Timestamp` and `laravel::numeric::Decimal` are sent as text, so TypeScript
+/// sees them as `string`, also inside an `Option`, a `Vec` or a map. ts-rs has no `TS` for them
+/// (it knows `jiff` 0.2, the framework uses `jiff` 1), and only ts-rs or the framework could add
+/// one, so `#[typescript]` writes the field `#[ts(as = "String")]` for you. It knows them by name;
+/// a type of your own called `Timestamp` or `Decimal` doesn't compile until you describe it
+/// yourself, and neither does an alias such as `type When = Timestamp`, which hides the name. A field that already says how it is written, with `#[ts(as = "..")]`,
+/// `#[ts(type = "..")]`, `#[serde(with = "..")]` or `#[serde(serialize_with = "..")]`, is left as it
+/// is: a timestamp sent as seconds, as above, is a number. `laravel::str::Uuid` has a `TS` of its
+/// own, which is also a `string`.
+///
+/// Everything else is ts-rs's derive, which the application depends on as before: the `#[ts(..)]`
+/// and serde attributes work as they do there. Don't derive `TS` next to it.
+pub use laravel_rust_wayfinder_macros::typescript;
+
 /// A prop the page fetches right after its first render, so a slow one doesn't hold up the page:
 /// Inertia's [deferred props](https://inertiajs.com/deferred-props). The page sees it as optional,
 /// since it is missing until it arrives.

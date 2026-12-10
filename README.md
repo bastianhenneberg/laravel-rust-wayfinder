@@ -215,10 +215,25 @@ A prop that a handler leaves out or renames is a compile error in the handler; o
 
 ### What a field may be
 
-- Any type that implements `Serialize` and `ts_rs::TS`: your own with `#[derive(Serialize, TS)]`, and the standard library's (`String`, numbers, `bool`, `Option`, `Vec`, maps). The serde attributes `rename`, `rename_all`, `skip`, `flatten`, `tag` and `untagged` shape the TypeScript as they shape the JSON.
+- Any type that implements `Serialize` and `ts_rs::TS`: your own with `#[typescript]` (see below) or `#[derive(Serialize, TS)]`, and the standard library's (`String`, numbers, `bool`, `Option`, `Vec`, maps). The serde attributes `rename`, `rename_all`, `skip`, `flatten`, `tag` and `untagged` shape the TypeScript as they shape the JSON.
 - `i64` and `u64` are `number`, as JSON sends them, not ts-rs's default `bigint`.
 - A field with `skip_serializing_if` is only optional in TypeScript with `#[serde(default, skip_serializing_if = "..")]` or `#[ts(optional)]` (`#[ts(optional_fields)]` on the struct for all its `Option`s); without either, ts-rs takes it for one that is always there.
-- `laravel::time::Timestamp` and `laravel::numeric::Decimal` are sent as text but have no `TS` of their own (ts-rs supports `jiff` 0.2, the framework uses `jiff` 1). In a type of your own, mark the field `#[ts(as = "String")]`, or `#[ts(as = "Option<String>")]` for an `Option<Timestamp>`: the compiler checks the type you name, and `null` stays in the TypeScript. Directly on a page struct they don't work, since `#[derive(Page)]` takes no `#[ts(..)]`: put them in a type of your own, or send them formatted as a `String`.
+- `laravel::time::Timestamp` and `laravel::numeric::Decimal` are `string`, as JSON sends them, also inside an `Option`, a `Vec` or a map, in a type of your own that has `#[typescript]` in place of `#[derive(TS)]`. Directly on a page struct they don't work, since `#[derive(Page)]` takes no `#[ts(..)]`: put them in such a type. ts-rs has no `TS` for them (it supports `jiff` 0.2, the framework uses `jiff` 1), and only ts-rs or the framework could add one, so `#[typescript]` writes `#[ts(as = "String")]` on such a field for you. It knows them by name and has the compiler confirm each one: a type of your own named `Timestamp` or `Decimal` is a compile error until you describe it with `#[ts(as = "..")]`. An alias (`type When = Timestamp`) hides the name, so the field stays ts-rs's and fails to compile as it did before: name the type itself, or mark the field. A field that says how it is written already, with `#[ts(as)]`, `#[ts(type)]`, `#[serde(with)]` or `#[serde(serialize_with)]`, is left as it is, so a timestamp sent as seconds stays yours to type. `laravel::str::Uuid` is `string` everywhere, with or without `#[typescript]`.
+
+  ```rust,ignore
+  use laravel::time::Timestamp;
+  use laravel_rust_wayfinder::typescript;
+
+  #[typescript]
+  #[derive(Serialize)]
+  pub struct ListedNote {
+      title: String,
+      updated_at: Timestamp,          // updated_at: string
+      archived_at: Option<Timestamp>, // archived_at: string | null
+  }
+  ```
+
+  Types that still derive `TS` with `#[ts(as = "String")]` by hand keep working as they are.
 - ts-rs doesn't follow every serde attribute, and then writes TypeScript that doesn't match the JSON, without a warning: `#[serde(skip_serializing)]` (the field stays), `#[serde(rename(serialize = ".."))]` (the old name stays), `#[serde(serialize_with = "..")]` or `with` (the field's own type), `#[serde(into = "..")]` (the struct's fields). Say the same to ts-rs: `#[ts(skip)]`, `#[ts(rename = "..")]`, `#[ts(as = "..")]`.
 - `#[page(omit_if_none)]` on an `Option<T>` leaves the prop out when it is `None`, for a prop only some users may see; the page gets `name?: T`.
 - `Deferred<T>` is fetched right after the first render, as Inertia's deferred props are; the page gets `name?: T` until it arrives:

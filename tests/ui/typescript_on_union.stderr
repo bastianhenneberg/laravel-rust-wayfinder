@@ -1,0 +1,5 @@
+error: ts-rs describes structs and enums, not unions
+ --> tests/ui/typescript_on_union.rs:4:1
+  |
+4 | union Number {
+  | ^^^^^

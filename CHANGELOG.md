@@ -4,6 +4,39 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.3.1 – 2026-12-10
+
+The framework's timestamps, decimals and UUIDs reach TypeScript as `string` without `#[ts(as = "String")]`.
+
+### Added
+
+- `#[typescript]`, in place of `#[derive(ts_rs::TS)]` on a type the props use: it derives ts-rs's `TS` and writes
+  `laravel::time::Timestamp` and `laravel::numeric::Decimal` as `string`, also inside `Option`, `Vec`, maps, tuples
+  and enum variants. ts-rs has no `TS` for either (it supports `jiff` 0.2, the framework uses `jiff` 1), and only
+  ts-rs or the framework could add one. The macro knows them by name and has the compiler confirm each: a type of
+  your own named `Timestamp` or `Decimal` is a compile error that says how to describe it, and an alias stays
+  ts-rs's to refuse, as before. A field with `#[ts(as)]`, `#[ts(type)]`, `#[serde(with)]` or
+  `#[serde(serialize_with)]` is left as it is.
+- `laravel::str::Uuid` implements `TS` as `string`, through ts-rs's `uuid-impl` feature, with `#[derive(TS)]` too.
+
+### Upgrading
+
+Nothing to do: types that derive `TS` and carry `#[ts(as = "String")]` generate the same TypeScript as before. To
+drop the attributes, replace `TS` in the type's `#[derive(..)]` with `#[typescript]` above it, and remove
+`#[ts(as = "String")]` and `#[ts(as = "Option<String>")]` from its `Timestamp` and `Decimal` fields;
+`wayfinder:generate --check` confirms that `pages.ts` stays the same.
+
+### Changed
+
+- The macros crate, `laravel-rust-wayfinder-macros`, is 0.2.1, with `#[typescript]` added.
+- New dependency: ts-rs's `uuid-impl` feature, with `uuid` 1, which the framework depends on already.
+
+### Semver
+
+A patch release that only adds: `#[typescript]`, and `TS` for `uuid::Uuid`, which no application's own impl can
+clash with, since only ts-rs or `uuid` may implement it. Everything that compiled with 0.3.0 compiles the same, so
+packages that depend on 0.3 share this release with the application.
+
 ## 0.3.0 – 2026-12-09
 
 The package runs on laravel-rust 0.3.

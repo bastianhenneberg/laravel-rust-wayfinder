@@ -1,0 +1,5 @@
+error: `#[typescript]` derives `TS` itself: take `TS` out of this `#[derive(..)]`
+ --> tests/ui/typescript_next_to_derived_ts.rs:6:1
+  |
+6 | #[derive(Serialize, TS)]
+  | ^

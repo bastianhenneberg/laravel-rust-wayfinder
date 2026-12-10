@@ -9,13 +9,14 @@
 
 mod command;
 mod files;
+mod framework_types;
 mod page;
 mod page_types;
 mod provider;
 mod routes;
 mod typescript;
 
-pub use page::{Deferred, Page, SharedProps};
+pub use page::{Deferred, Page, SharedProps, typescript};
 pub use provider::WayfinderServiceProvider;
 
 /// What the derive macros expand to. Not public API: it may change in any release.
@@ -23,6 +24,8 @@ pub use provider::WayfinderServiceProvider;
 pub mod __private {
     pub use inventory;
     pub use laravel::inertia::{Page as InertiaPage, Props, render};
+
+    pub use crate::framework_types::{TextInTypeScript, is_text_in_typescript};
 
     pub use crate::page_types::{Fields, Registered};
 }
