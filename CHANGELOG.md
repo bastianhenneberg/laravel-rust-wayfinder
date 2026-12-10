@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.3.2 – Unreleased
+
+The pages of a build: `wayfinder/page-modules.ts`, a loader for each page the program renders, for Inertia's `resolve`.
+
+### Added
+
+- `WayfinderServiceProvider::page_modules()`: the command also writes `wayfinder/page-modules.ts`, with a loader for
+  each `#[derive(Page)]` the program contains, so a page a Cargo feature leaves out isn't bundled. Without it the file
+  isn't written, and one from an earlier run is removed.
+- `WayfinderServiceProvider::page("Error")`: a component the application renders without `#[derive(Page)]`, such as
+  the error page of its Inertia middleware, gets a loader and no props type. One without a file stops the command, as
+  a page's does.
+
+### Upgrading
+
+Nothing to do: without `page_modules()` the command writes what it wrote before.
+
 ## 0.3.1 – 2026-12-10
 
 The framework's timestamps, decimals and UUIDs reach TypeScript as `string` without `#[ts(as = "String")]`.

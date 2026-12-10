@@ -2,6 +2,7 @@ use laravel::container::Registrar;
 use laravel::foundation::ServiceProvider;
 
 use crate::command::Generate;
+use crate::page_modules::PageModules;
 
 /// Adds the `wayfinder:generate` command, which writes a TypeScript action for each handler.
 ///
@@ -20,6 +21,7 @@ use crate::command::Generate;
 #[derive(Debug, Clone, Default)]
 pub struct WayfinderServiceProvider {
     except: Vec<String>,
+    page_modules: PageModules,
 }
 
 impl WayfinderServiceProvider {
@@ -37,6 +39,25 @@ impl WayfinderServiceProvider {
     #[must_use]
     pub fn except(mut self, modules: impl IntoIterator<Item = impl Into<String>>) -> Self {
         self.except.extend(modules.into_iter().map(Into::into));
+        self
+    }
+
+    /// Also write `wayfinder/page-modules.ts`: a loader for each page the application renders,
+    /// for Inertia's `resolve`. A build that leaves a page out, such as one without a Cargo
+    /// feature, then bundles neither it nor what only it imports. See "Pages of a build" in the
+    /// README.
+    #[must_use]
+    pub fn page_modules(mut self) -> Self {
+        self.page_modules.enabled = true;
+        self
+    }
+
+    /// A page component the application renders without a `#[derive(Page)]`, such as the error
+    /// page of its Inertia middleware: it gets a loader in `wayfinder/page-modules.ts`, and no
+    /// props type.
+    #[must_use]
+    pub fn page(mut self, component: impl Into<String>) -> Self {
+        self.page_modules.without_props.push(component.into());
         self
     }
 }
@@ -90,6 +111,7 @@ fn leaves_out(module: &str, handler: &str) -> bool {
 impl ServiceProvider for WayfinderServiceProvider {
     fn register(&self, app: &mut Registrar) {
         app.instance(Except::new(self.except.clone()));
+        app.instance(self.page_modules.clone());
         app.commands().add::<Generate>();
     }
 }

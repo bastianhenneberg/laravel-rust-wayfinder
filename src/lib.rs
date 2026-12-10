@@ -11,6 +11,7 @@ mod command;
 mod files;
 mod framework_types;
 mod page;
+mod page_modules;
 mod page_types;
 mod provider;
 mod routes;

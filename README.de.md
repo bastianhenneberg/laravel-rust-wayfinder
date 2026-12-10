@@ -295,6 +295,39 @@ ts-rs gehört zur öffentlichen API dieser Crate: Die Typen deiner Props impleme
 
 Der Wayfinder-Entwurf des Frameworks selbst ([laravel/rust-framework#631](https://github.com/laravel/rust-framework/pull/631), offen) typisiert Modelle, Enums und Formulareingaben mit einem eigenen `#[derive(Wayfinder)]`, Seiten-Props aber noch nicht. Das Struct je Seite ist der Teil, der bleibt, wenn eine Anwendung dorthin wechselt: Nur das Derive an den Typen ihrer Props ändert sich.
 
+## Seiten eines Builds
+
+Inertia findet die Komponente einer Seite mit `import.meta.glob('./pages/**/*.tsx')`, das jede Datei unter `pages/` bündelt, ob das Programm sie rendert oder nicht. Eine Anwendung, deren Cargo-Features Teile samt Handlern und Seiten weglassen, kann stattdessen aus dem auflösen, was das Programm rendert: Mit `page_modules()` schreibt der Befehl auch `wayfinder/page-modules.ts`, einen Lader für jede Seite, jede beim ersten Besuch geladen.
+
+```rust,no_run
+use laravel::Application;
+use laravel_rust_wayfinder::WayfinderServiceProvider;
+
+Application::configure()
+    .with_providers(|providers| {
+        // Die Fehlerseite der Inertia-Middleware rendert ohne #[derive(Page)].
+        providers.add(WayfinderServiceProvider::new().page_modules().page("Error"));
+    });
+```
+
+```ts
+import { pageModules } from '@/wayfinder/page-modules';
+
+createInertiaApp({
+    resolve: (name) => {
+        const load = pageModules[name as keyof typeof pageModules];
+        if (!load) {
+            throw new Error(`This build renders no page ${name}`);
+        }
+        return load();
+    },
+});
+```
+
+Die Datei hat eine Seite für jedes `#[derive(Page)]`, das das Programm enthält, aus der Anwendung und aus Paketen, und jede mit `page(..)` genannte Komponente, die keinen Props-Typ bekommt. Eine Seite, die der Build weglässt, steht weder in `pages.ts` noch in `page-modules.ts`; der Bundler lässt sie also samt allem weg, was nur sie importiert, und eine Typprüfung, die bei deinem Einstieg beginnt statt bei `pages/**`, sieht sie auch nicht. Eine mit `page(..)` genannte Komponente ohne Datei hält den Befehl an, wie die einer Seite. Ohne `page_modules()` wird die Datei nicht geschrieben, und eine aus einem früheren Lauf wird entfernt.
+
+Alle Pakete und die Anwendung müssen eine Minor-Version dieses Crates nutzen: Jede Minor-Version sammelt ihre eigenen Seiten, und eine Seite, die mit einer anderen abgeleitet ist, fehlt in der Datei.
+
 ## Ohne Inertia
 
 Es ändert sich nichts: Die Funktionen liefern einfache URLs und Methoden. Nutze `show.url(id)` in einem `<a href>`, `update.form(id)` an einem `<form>` oder `fetch(show.url(id))`.
@@ -324,6 +357,8 @@ laravel wayfinder:generate --check
 | Builder-Methode | Vorgabe | Was sie tut |
 | --- | --- | --- |
 | `except([..])` | `laravel`, `laravel_rust_devtools` | Lässt die Handler dieser Module oder diese Handler weg, zusätzlich zu den Vorgaben. |
+| `page_modules()` | aus | Schreibt auch `wayfinder/page-modules.ts`, siehe [Seiten eines Builds](#seiten-eines-builds). |
+| `page("Error")` | keine | Eine Komponente, die die Anwendung ohne `#[derive(Page)]` rendert, für `page-modules.ts`. |
 
 ## Testen
 

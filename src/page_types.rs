@@ -351,23 +351,19 @@ fn type_name_of(component: &str) -> String {
 }
 
 /// The components without a page in `pages`, the directory Inertia resolves them in.
-pub(crate) fn without_page(
-    pages: &Path,
-    components: &[(&'static str, &'static str)],
-) -> Vec<(&'static str, &'static str)> {
+pub(crate) fn without_page(pages: &Path, components: Vec<(String, String)>) -> Vec<(String, String)> {
     components
-        .iter()
+        .into_iter()
         .filter(|(component, _)| {
             !PAGE_EXTENSIONS
                 .iter()
                 .any(|extension| pages.join(format!("{component}.{extension}")).is_file())
         })
-        .copied()
         .collect()
 }
 
 /// The extensions of the page components Inertia's adapters resolve.
-const PAGE_EXTENSIONS: [&str; 6] = ["tsx", "jsx", "ts", "js", "vue", "svelte"];
+pub(crate) const PAGE_EXTENSIONS: [&str; 6] = ["tsx", "jsx", "ts", "js", "vue", "svelte"];
 
 #[cfg(test)]
 mod tests {

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use icu_normalizer::ComposingNormalizerBorrowed;
 use laravel::ErrorContext as _;
 
+use crate::page_modules;
 use crate::typescript::HEADER;
 
 /// What [`write`] changed.
@@ -82,7 +83,9 @@ pub(crate) fn write(dir: &Path, files: &BTreeMap<PathBuf, String>) -> laravel::R
     let actions = dir.join("actions");
     for path in stale(dir, files)? {
         fs::remove_file(&path).with_context(|| format!("can't remove {}", path.display()))?;
-        remove_emptied_directories(&path, &actions).with_context(|| format!("can't tidy {}", actions.display()))?;
+        if path.starts_with(&actions) {
+            remove_emptied_directories(&path, &actions).with_context(|| format!("can't tidy {}", actions.display()))?;
+        }
         written.removed.push(path);
     }
 
@@ -160,7 +163,12 @@ fn replace(path: &Path, contents: &str) -> io::Result<()> {
 /// with the header. Symbolic links are never followed.
 fn stale(dir: &Path, files: &BTreeMap<PathBuf, String>) -> laravel::Result<Vec<PathBuf>> {
     let actions = dir.join("actions");
-    let candidates = files_in(&actions).with_context(|| format!("can't read {}", actions.display()))?;
+    let mut candidates = files_in(&actions).with_context(|| format!("can't read {}", actions.display()))?;
+    // Written only on request: a run without it takes the file of an earlier one away.
+    let page_modules = dir.join(page_modules::FILE);
+    if page_modules.is_file() {
+        candidates.push(page_modules);
+    }
     let mut stale = Vec::new();
     for path in candidates {
         let is_generated = files.contains_key(&composed(path.strip_prefix(dir).unwrap_or(&path)));

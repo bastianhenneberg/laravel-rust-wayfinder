@@ -6,6 +6,7 @@ use laravel::Application;
 use laravel::console::{Console, clap};
 use laravel::container::Inject;
 
+use crate::page_modules::{self, PageModules};
 use crate::page_types::{self, PageTypes};
 use crate::provider::Except;
 use crate::{files, routes, typescript};
@@ -25,7 +26,13 @@ pub(crate) struct Generate {
 
 #[laravel::console::command]
 impl Generate {
-    async fn handle(self, app: &Application, except: Inject<Except>, console: &mut Console) -> laravel::Result<u8> {
+    async fn handle(
+        self,
+        app: &Application,
+        except: Inject<Except>,
+        page_modules: Inject<PageModules>,
+        console: &mut Console,
+    ) -> laravel::Result<u8> {
         let selection = routes::select(app.routes().iter(), &except);
         let rendered = typescript::render(&selection.actions);
         let pages = page_types::render();
@@ -37,7 +44,8 @@ impl Generate {
             console.warn(warning.to_string());
         }
 
-        if stopped_by_pages(&pages, &dir, &self.path, console).await? {
+        let components = components_of(&pages, &page_modules);
+        if stopped_by_pages(&pages, components.clone(), &dir, &self.path, console).await? {
             return Ok(1);
         }
 
@@ -49,6 +57,13 @@ impl Generate {
         let mut files = rendered.files;
         if let Some(file) = pages.file {
             files.insert(PathBuf::from(page_types::FILE), file);
+        }
+        if page_modules.enabled {
+            let file = page_modules::render(
+                &dir.join("pages"),
+                components.iter().map(|(component, _)| component.as_str()),
+            );
+            files.insert(PathBuf::from(page_modules::FILE), file);
         }
         let generated = Arc::new(files);
         let in_the_way = blocking(&dir, &generated, files::in_the_way).await?;
@@ -115,8 +130,33 @@ impl Generate {
     }
 }
 
+/// Each page component the command writes something for, with what renders it: the pages, and with
+/// page modules also those the application names without props.
+fn components_of(pages: &PageTypes, page_modules: &PageModules) -> Vec<(String, String)> {
+    let mut components: Vec<(String, String)> = pages
+        .components
+        .iter()
+        .map(|(component, rust_name)| ((*component).to_owned(), format!("`{rust_name}`")))
+        .collect();
+    if page_modules.enabled {
+        components.extend(
+            page_modules
+                .without_props
+                .iter()
+                .map(|component| (component.clone(), "`WayfinderServiceProvider::page`".to_owned())),
+        );
+    }
+    components
+}
+
 /// Whether the page props can't be generated, as `console` then says: nothing may be written.
-async fn stopped_by_pages(pages: &PageTypes, dir: &Path, path: &Path, console: &mut Console) -> laravel::Result<bool> {
+async fn stopped_by_pages(
+    pages: &PageTypes,
+    components: Vec<(String, String)>,
+    dir: &Path,
+    path: &Path,
+    console: &mut Console,
+) -> laravel::Result<bool> {
     if !pages.problems.is_empty() {
         console.error("The page props can't be generated, so nothing was written:");
         for problem in &pages.problems {
@@ -125,8 +165,7 @@ async fn stopped_by_pages(pages: &PageTypes, dir: &Path, path: &Path, console: &
         return Ok(true);
     }
     let pages_dir = dir.join("pages");
-    let components = pages.components.clone();
-    let without_page = laravel::task::spawn_blocking(move || page_types::without_page(&pages_dir, &components)).await?;
+    let without_page = laravel::task::spawn_blocking(move || page_types::without_page(&pages_dir, components)).await?;
     if without_page.is_empty() {
         return Ok(false);
     }
@@ -135,7 +174,7 @@ async fn stopped_by_pages(pages: &PageTypes, dir: &Path, path: &Path, console: &
         path.join("pages").display()
     ));
     for (component, rust_name) in without_page {
-        console.line(format!("`{component}`, rendered by `{rust_name}`"));
+        console.line(format!("`{component}`, rendered by {rust_name}"));
     }
     console.line("Correct the component in `#[page(..)]`, or create the page.");
     Ok(true)
