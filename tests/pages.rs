@@ -505,10 +505,35 @@ async fn without_page_modules_none_are_written_and_an_earlier_file_is_taken_away
 async fn a_page_the_application_names_without_its_component_stops_the_command() {
     let dir = with_pages();
 
-    app_with(dir.path(), WayfinderServiceProvider::new().page_modules().page("Eror"))
+    app_with(dir.path(), WayfinderServiceProvider::new().page("Eror"))
         .command("wayfinder:generate")
         .await
         .assert_exit_code(1)
         .assert_output_contains("`Eror`, rendered by `WayfinderServiceProvider::page`");
     assert!(!dir.path().join("resources/js/wayfinder").exists());
+}
+
+#[tokio::test]
+async fn a_page_the_application_names_switches_page_modules_on() {
+    let dir = with_pages();
+    fs::write(
+        dir.path().join("resources/js/pages/Error.tsx"),
+        "export default function Error() {}\n",
+    )
+    .unwrap();
+
+    app_with(dir.path(), WayfinderServiceProvider::new().page("Error"))
+        .command("wayfinder:generate")
+        .await
+        .assert_successful();
+
+    let modules = read(dir.path().join("resources/js/wayfinder/page-modules.ts"));
+    assert!(
+        modules.contains("'Error': () => import('../pages/Error'),"),
+        "{modules}"
+    );
+    assert!(
+        modules.contains("'users/Index': () => import('../pages/users/Index'),"),
+        "{modules}"
+    );
 }

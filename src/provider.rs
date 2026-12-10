@@ -54,9 +54,11 @@ impl WayfinderServiceProvider {
 
     /// A page component the application renders without a `#[derive(Page)]`, such as the error
     /// page of its Inertia middleware: it gets a loader in `wayfinder/page-modules.ts`, and no
-    /// props type.
+    /// props type. As only that file has a use for it, it switches [`page_modules`](Self::page_modules)
+    /// on.
     #[must_use]
     pub fn page(mut self, component: impl Into<String>) -> Self {
+        self.page_modules.enabled = true;
         self.page_modules.without_props.push(component.into());
         self
     }

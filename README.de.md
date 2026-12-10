@@ -311,20 +311,26 @@ Application::configure()
 ```
 
 ```ts
+import { createInertiaApp } from '@inertiajs/react';
+import type { ComponentType } from 'react';
 import { pageModules } from '@/wayfinder/page-modules';
 
+const pages: Partial<Record<string, () => Promise<unknown>>> = pageModules;
+
 createInertiaApp({
-    resolve: (name) => {
-        const load = pageModules[name as keyof typeof pageModules];
+    resolve: async (name) => {
+        const load = pages[name];
         if (!load) {
             throw new Error(`This build renders no page ${name}`);
         }
-        return load();
+        const page = (await load()) as { default: ComponentType };
+
+        return page.default;
     },
 });
 ```
 
-Die Datei hat eine Seite für jedes `#[derive(Page)]`, das das Programm enthält, aus der Anwendung und aus Paketen, und jede mit `page(..)` genannte Komponente, die keinen Props-Typ bekommt. Eine Seite, die der Build weglässt, steht weder in `pages.ts` noch in `page-modules.ts`; der Bundler lässt sie also samt allem weg, was nur sie importiert, und eine Typprüfung, die bei deinem Einstieg beginnt statt bei `pages/**`, sieht sie auch nicht. Eine mit `page(..)` genannte Komponente ohne Datei hält den Befehl an, wie die einer Seite. Ohne `page_modules()` wird die Datei nicht geschrieben, und eine aus einem früheren Lauf wird entfernt.
+Die Datei hat eine Seite für jedes `#[derive(Page)]`, das das Programm enthält, aus der Anwendung und aus Paketen, und jede mit `page(..)` genannte Komponente, die keinen Props-Typ bekommt. Eine Seite, die der Build weglässt, steht weder in `pages.ts` noch in `page-modules.ts`; der Bundler lässt sie also samt allem weg, was nur sie importiert, und eine Typprüfung, die bei deinem Einstieg beginnt statt bei `pages/**`, sieht sie auch nicht. Eine mit `page(..)` genannte Komponente ohne Datei hält den Befehl an, wie die einer Seite. Ohne `page_modules()` oder `page(..)` wird die Datei nicht geschrieben, und eine aus einem früheren Lauf wird entfernt.
 
 Alle Pakete und die Anwendung müssen eine Minor-Version dieses Crates nutzen: Jede Minor-Version sammelt ihre eigenen Seiten, und eine Seite, die mit einer anderen abgeleitet ist, fehlt in der Datei.
 
@@ -358,7 +364,7 @@ laravel wayfinder:generate --check
 | --- | --- | --- |
 | `except([..])` | `laravel`, `laravel_rust_devtools` | Lässt die Handler dieser Module oder diese Handler weg, zusätzlich zu den Vorgaben. |
 | `page_modules()` | aus | Schreibt auch `wayfinder/page-modules.ts`, siehe [Seiten eines Builds](#seiten-eines-builds). |
-| `page("Error")` | keine | Eine Komponente, die die Anwendung ohne `#[derive(Page)]` rendert, für `page-modules.ts`. |
+| `page("Error")` | keine | Eine Komponente, die die Anwendung ohne `#[derive(Page)]` rendert, für `page-modules.ts`; schaltet `page_modules()` ein. |
 
 ## Testen
 

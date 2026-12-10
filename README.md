@@ -311,20 +311,26 @@ Application::configure()
 ```
 
 ```ts
+import { createInertiaApp } from '@inertiajs/react';
+import type { ComponentType } from 'react';
 import { pageModules } from '@/wayfinder/page-modules';
 
+const pages: Partial<Record<string, () => Promise<unknown>>> = pageModules;
+
 createInertiaApp({
-    resolve: (name) => {
-        const load = pageModules[name as keyof typeof pageModules];
+    resolve: async (name) => {
+        const load = pages[name];
         if (!load) {
             throw new Error(`This build renders no page ${name}`);
         }
-        return load();
+        const page = (await load()) as { default: ComponentType };
+
+        return page.default;
     },
 });
 ```
 
-The file has a page for each `#[derive(Page)]` the program contains, from the application and from packages, and each component named with `page(..)`, which gets no props type. A page left out of the build is in neither `pages.ts` nor `page-modules.ts`, so the bundler leaves it out with everything only it imports, and a type check that starts from your entry, not from `pages/**`, doesn't see it either. A component named with `page(..)` that has no file stops the command, as a page's does. Without `page_modules()` the file isn't written, and one an earlier run wrote is removed.
+The file has a page for each `#[derive(Page)]` the program contains, from the application and from packages, and each component named with `page(..)`, which gets no props type. A page left out of the build is in neither `pages.ts` nor `page-modules.ts`, so the bundler leaves it out with everything only it imports, and a type check that starts from your entry, not from `pages/**`, doesn't see it either. A component named with `page(..)` that has no file stops the command, as a page's does. Without `page_modules()` or `page(..)` the file isn't written, and one an earlier run wrote is removed.
 
 All packages and the application have to use one minor version of this crate: each minor version collects its own pages, and a page derived with another one is missing from the file.
 
@@ -358,7 +364,7 @@ laravel wayfinder:generate --check
 | --- | --- | --- |
 | `except([..])` | `laravel`, `laravel_rust_devtools` | Leaves out the handlers of these modules, or these handlers, in addition to the defaults. |
 | `page_modules()` | off | Also writes `wayfinder/page-modules.ts`, see [Pages of a build](#pages-of-a-build). |
-| `page("Error")` | none | A component the application renders without `#[derive(Page)]`, for `page-modules.ts`. |
+| `page("Error")` | none | A component the application renders without `#[derive(Page)]`, for `page-modules.ts`; switches `page_modules()` on. |
 
 ## Testing
 

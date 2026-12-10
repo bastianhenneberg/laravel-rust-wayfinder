@@ -14,8 +14,8 @@ The pages of a build: `wayfinder/page-modules.ts`, a loader for each page the pr
   each `#[derive(Page)]` the program contains, so a page a Cargo feature leaves out isn't bundled. Without it the file
   isn't written, and one from an earlier run is removed.
 - `WayfinderServiceProvider::page("Error")`: a component the application renders without `#[derive(Page)]`, such as
-  the error page of its Inertia middleware, gets a loader and no props type. One without a file stops the command, as
-  a page's does.
+  the error page of its Inertia middleware, gets a loader and no props type. It switches `page_modules()` on, the only
+  file that uses it. One without a file stops the command, as a page's does.
 
 ### Upgrading
 
