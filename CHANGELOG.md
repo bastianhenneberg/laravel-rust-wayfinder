@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.3.3 – Unreleased
+
+### Fixed
+
+- A page prop named like a shared prop stops `wayfinder:generate` and `--check`, and the command names the page, the
+  prop and the shared props. Inertia lays a page's props over the shared ones, so the page got its own in place of the
+  shared one, with a type that claimed both.
+
 ## 0.3.2 – 2026-12-10
 
 The pages of a build: `wayfinder/page-modules.ts`, a loader for each page the program renders, for Inertia's `resolve`.

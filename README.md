@@ -287,6 +287,8 @@ declare module '@inertiajs/core' {
 
 Two types with one TypeScript name, two pages with one component, or two `SharedProps` stop the command before it writes, and it names both. So does a type or page named like what the file declares itself: `PageProps`, `PagePropsByComponent` and `SharedData`. Rename a type with `#[ts(rename = "..")]`.
 
+A page prop named like a shared prop stops it too: Inertia lays a page's props over the shared ones, so the page would get its own in place of the shared one, such as a page's `links` in place of the layout's link to sign out. Rename the page's prop.
+
 ### Why a struct, and why ts-rs
 
 `props! {}` builds props without a type, so nothing can describe them. A struct describes them, and a serializable struct can be rendered as it is too, but then the component stays a string and a field can't be deferred: `#[derive(Page)]` builds the props field by field instead. The TypeScript of the types the props use comes from [ts-rs](https://github.com/Aleph-Alpha/ts-rs), the most widely used crate for it, stable and MIT-licensed; this crate writes only the page types, `SharedData` and `PageProps`.

@@ -191,6 +191,18 @@ fn render_from<'a>(registered: impl IntoIterator<Item = &'a Registered>) -> Page
                 registered.rust_name
             ));
         }
+        if let Some((shared, shared_fields)) = &shared {
+            for field in fields
+                .iter()
+                .filter(|field| shared_fields.iter().any(|shared| shared.name == field.name))
+            {
+                types.problems.push(format!(
+                    "`{}` has the prop `{}`, which `{}` shares with every page: Inertia lays a page's props over the \
+                     shared ones, so the page would get its own instead; rename the page's prop",
+                    registered.rust_name, field.name, shared.rust_name
+                ));
+            }
+        }
         let docs = match registered.docs {
             "" => format!("The props of the page `{component}`."),
             docs => docs.to_owned(),
@@ -403,6 +415,16 @@ mod tests {
 
     fn nothing(_: &mut Fields<'_>) {}
 
+    fn links(fields: &mut Fields<'_>) {
+        fields.add::<String>("links", "");
+        fields.add::<String>("user", "");
+    }
+
+    fn tabs(fields: &mut Fields<'_>) {
+        fields.add::<String>("tabs", "");
+        fields.add::<Option<String>>("links", "");
+    }
+
     fn page(component: &'static str, rust_name: &'static str, describe: fn(&mut Fields<'_>)) -> Registered {
         Registered::page(component, rust_name, "", describe)
     }
@@ -429,6 +451,23 @@ mod tests {
                 type_name::<first::Role>(),
                 type_name::<second::Role>()
             )]
+        );
+    }
+
+    #[test]
+    fn a_page_cant_hide_a_shared_prop() {
+        let registered = [
+            Registered::shared("app::Shared", "", links),
+            page("monitor/Overview", "monitor::OverviewPage", tabs),
+            page("users/Index", "app::users::Index", nothing),
+        ];
+
+        assert_eq!(
+            render_from(&registered).problems,
+            [
+                "`monitor::OverviewPage` has the prop `links`, which `app::Shared` shares with every page: Inertia lays a \
+                 page's props over the shared ones, so the page would get its own instead; rename the page's prop"
+            ]
         );
     }
 

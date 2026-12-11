@@ -287,6 +287,8 @@ declare module '@inertiajs/core' {
 
 Zwei Typen mit einem TypeScript-Namen, zwei Seiten mit einer Komponente oder zwei `SharedProps` halten den Befehl an, bevor er schreibt, und er nennt beide. Ebenso ein Typ oder eine Seite, die heißt wie das, was die Datei selbst deklariert: `PageProps`, `PagePropsByComponent` und `SharedData`. Einen Typ benennst du mit `#[ts(rename = "..")]` um.
 
+Ebenso hält ihn ein Seiten-Prop an, das heißt wie ein geteiltes Prop: Inertia legt die Props einer Seite über die geteilten, also bekäme die Seite ihr eigenes statt des geteilten, etwa die `links` einer Seite statt des Links zum Abmelden im Layout. Benenne das Prop der Seite um.
+
 ### Warum ein Struct, und warum ts-rs
 
 `props! {}` baut Props ohne Typ, also kann nichts sie beschreiben. Ein Struct beschreibt sie, und ein serialisierbares Struct ließe sich auch so rendern – dann bliebe die Komponente aber ein String, und kein Feld könnte nachgeladen werden. `#[derive(Page)]` baut die Props deshalb Feld für Feld. Das TypeScript der Typen, die die Props nutzen, kommt von [ts-rs](https://github.com/Aleph-Alpha/ts-rs), der verbreitetsten Crate dafür, stabil und MIT-lizenziert; diese Crate schreibt nur die Seitentypen, `SharedData` und `PageProps`.
