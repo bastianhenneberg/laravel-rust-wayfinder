@@ -8,9 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- A page prop named like a shared prop stops `wayfinder:generate` and `--check`, and the command names the page, the
-  prop and the shared props. Inertia lays a page's props over the shared ones, so the page got its own in place of the
-  shared one, with a type that claimed both.
+- A page prop named like a shared prop stops `wayfinder:generate` and `--check`, and the command names the page, its
+  component, the prop and who shares it. Inertia lays a page's props over the shared ones, so the page got its own in
+  place of the shared one, with a type that claimed both. Shared are the fields of the `SharedProps` struct and
+  Inertia's `errors`; props a middleware adds next to the struct, such as laravel-rust-localization's, aren't checked.
 
 ## 0.3.2 – 2026-12-10
 

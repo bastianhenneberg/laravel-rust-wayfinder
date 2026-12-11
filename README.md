@@ -287,7 +287,7 @@ declare module '@inertiajs/core' {
 
 Two types with one TypeScript name, two pages with one component, or two `SharedProps` stop the command before it writes, and it names both. So does a type or page named like what the file declares itself: `PageProps`, `PagePropsByComponent` and `SharedData`. Rename a type with `#[ts(rename = "..")]`.
 
-A page prop named like a shared prop stops it too: Inertia lays a page's props over the shared ones, so the page would get its own in place of the shared one, such as a page's `links` in place of the layout's link to sign out. Rename the page's prop.
+A page prop named like a shared prop stops it too: Inertia lays a page's props over the shared ones, so the page would get its own in place of the shared one, such as a page's `links` in place of the layout's link to sign out. Rename the page's prop. Shared means the fields of your `#[derive(SharedProps)]` struct and `errors`, which Inertia shares with every page. Props your middleware adds next to the struct, such as laravel-rust-localization's `locale`, `locales`, `localeSwitcher` and `translations`, aren't known to the command and aren't checked.
 
 ### Why a struct, and why ts-rs
 

@@ -18,6 +18,10 @@ pub(crate) const FILE: &str = "wayfinder/pages.ts";
 /// `SharedData` is taken even without shared props, so adding them later renames nothing.
 const RESERVED: [&str; 3] = ["PageProps", "PagePropsByComponent", "SharedData"];
 
+/// The prop Inertia itself shares with every page. The props an application adds next to its
+/// `SharedProps`, such as laravel-rust-localization's, are its own and not known here.
+const INERTIA_SHARED: &str = "errors";
+
 /// A page or the application's shared props, as the derive macros register them.
 #[doc(hidden)]
 #[derive(Debug)]
@@ -191,17 +195,21 @@ fn render_from<'a>(registered: impl IntoIterator<Item = &'a Registered>) -> Page
                 registered.rust_name
             ));
         }
-        if let Some((shared, shared_fields)) = &shared {
-            for field in fields
-                .iter()
-                .filter(|field| shared_fields.iter().any(|shared| shared.name == field.name))
+        for field in fields {
+            let sharer = if field.name == INERTIA_SHARED {
+                "Inertia shares with every page for the validation errors".to_owned()
+            } else if let Some((shared, shared_fields)) = &shared
+                && shared_fields.iter().any(|shared| shared.name == field.name)
             {
-                types.problems.push(format!(
-                    "`{}` has the prop `{}`, which `{}` shares with every page: Inertia lays a page's props over the \
-                     shared ones, so the page would get its own instead; rename the page's prop",
-                    registered.rust_name, field.name, shared.rust_name
-                ));
-            }
+                format!("`{}` shares with the pages", shared.rust_name)
+            } else {
+                continue;
+            };
+            types.problems.push(format!(
+                "`{}`, the page `{component}`, has the prop `{}`, which {sharer}: Inertia lays a page's props over the \
+                 shared ones, so the page would get its own instead; rename the page's prop",
+                registered.rust_name, field.name
+            ));
         }
         let docs = match registered.docs {
             "" => format!("The props of the page `{component}`."),
@@ -465,8 +473,27 @@ mod tests {
         assert_eq!(
             render_from(&registered).problems,
             [
-                "`monitor::OverviewPage` has the prop `links`, which `app::Shared` shares with every page: Inertia lays a \
-                 page's props over the shared ones, so the page would get its own instead; rename the page's prop"
+                "`monitor::OverviewPage`, the page `monitor/Overview`, has the prop `links`, which `app::Shared` shares \
+                 with the pages: Inertia lays a page's props over the shared ones, so the page would get its own \
+                 instead; rename the page's prop"
+            ]
+        );
+    }
+
+    fn errors(fields: &mut Fields<'_>) {
+        fields.add::<String>("errors", "");
+    }
+
+    #[test]
+    fn a_page_cant_hide_the_validation_errors_inertia_shares() {
+        let registered = [page("users/Create", "app::users::CreatePage", errors)];
+
+        assert_eq!(
+            render_from(&registered).problems,
+            [
+                "`app::users::CreatePage`, the page `users/Create`, has the prop `errors`, which Inertia shares with \
+                 every page for the validation errors: Inertia lays a page's props over the shared ones, so the page \
+                 would get its own instead; rename the page's prop"
             ]
         );
     }

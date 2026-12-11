@@ -287,7 +287,7 @@ declare module '@inertiajs/core' {
 
 Zwei Typen mit einem TypeScript-Namen, zwei Seiten mit einer Komponente oder zwei `SharedProps` halten den Befehl an, bevor er schreibt, und er nennt beide. Ebenso ein Typ oder eine Seite, die heißt wie das, was die Datei selbst deklariert: `PageProps`, `PagePropsByComponent` und `SharedData`. Einen Typ benennst du mit `#[ts(rename = "..")]` um.
 
-Ebenso hält ihn ein Seiten-Prop an, das heißt wie ein geteiltes Prop: Inertia legt die Props einer Seite über die geteilten, also bekäme die Seite ihr eigenes statt des geteilten, etwa die `links` einer Seite statt des Links zum Abmelden im Layout. Benenne das Prop der Seite um.
+Ebenso hält ihn ein Seiten-Prop an, das heißt wie ein geteiltes Prop: Inertia legt die Props einer Seite über die geteilten, also bekäme die Seite ihr eigenes statt des geteilten, etwa die `links` einer Seite statt des Links zum Abmelden im Layout. Benenne das Prop der Seite um. Geteilt heißt: die Felder deines `#[derive(SharedProps)]`-Structs und `errors`, das Inertia jeder Seite mitgibt. Props, die deine Middleware neben dem Struct hinzufügt, etwa `locale`, `locales`, `localeSwitcher` und `translations` von laravel-rust-localization, kennt der Befehl nicht und prüft sie nicht.
 
 ### Warum ein Struct, und warum ts-rs
 
