@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.3.4 – 2026-12-12
+
+### Fixed
+
+- The README no longer says that the framework's own Wayfinder draft leaves page props untyped: it types them, and
+  shared props, since December 2026. Nor does it say that the draft shares this crate's import paths, which held for
+  the earlier draft only.
+
 ## 0.3.3 – 2026-12-11
 
 ### Fixed

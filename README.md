@@ -24,7 +24,7 @@ import { show, update } from '@/actions/app/http/handlers/users';
 
 ## Origin
 
-The generator and its TypeScript runtime are adapted from the Wayfinder draft for Laravel for Rust ([laravel/rust-framework#9](https://github.com/laravel/rust-framework/pull/9), MIT), which was closed without being merged. The import paths and the `{ url, method }` shape are the same, so should the framework ship it one day, pages keep working. Compared with the draft it reads only the framework's public route table, so it runs on the released `laravel-rust` 0.3. The draft's typed page props needed changes to the framework; version 0.2 types them with derives of its own instead (see [Page props](#page-props)). See `CHANGELOG.md`.
+The generator and its TypeScript runtime are adapted from the Wayfinder draft for Laravel for Rust ([laravel/rust-framework#9](https://github.com/laravel/rust-framework/pull/9), MIT), which was closed without being merged. The import paths and the `{ url, method }` shape are the draft's; the framework's current draft is a design of its own (see [Why a struct, and why ts-rs](#why-a-struct-and-why-ts-rs)). Compared with the draft it reads only the framework's public route table, so it runs on the released `laravel-rust` 0.3. The draft's typed page props needed changes to the framework; version 0.2 types them with derives of its own instead (see [Page props](#page-props)). See `CHANGELOG.md`.
 
 ## Requirements
 
@@ -295,7 +295,7 @@ A page prop named like a shared prop stops it too: Inertia lays a page's props o
 
 ts-rs is part of this crate's public API: the types your props use implement its `TS`, so a new major version of ts-rs comes with a new minor version of this crate.
 
-The framework's own Wayfinder draft ([laravel/rust-framework#631](https://github.com/laravel/rust-framework/pull/631), open) types models, enums and form input with a `#[derive(Wayfinder)]` of its own, but not yet page props. The struct per page is the part that stays when an application moves to it: only the derive on the types its props use changes.
+The framework's own Wayfinder draft ([laravel/rust-framework#631](https://github.com/laravel/rust-framework/pull/631), open) types models, enums and form input with a `#[derive(Wayfinder)]` of its own, and since December 2026 page props and, with `#[wayfinder(shared)]`, shared props as well. The struct per page is the part that stays when an application moves to it: only the derive on the types its props use changes.
 
 ## Pages of a build
 

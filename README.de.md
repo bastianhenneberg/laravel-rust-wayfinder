@@ -24,7 +24,7 @@ import { show, update } from '@/actions/app/http/handlers/users';
 
 ## Herkunft
 
-Generator und TypeScript-Laufzeit sind aus dem Wayfinder-Entwurf für Laravel for Rust übernommen ([laravel/rust-framework#9](https://github.com/laravel/rust-framework/pull/9), MIT), der ungemergt geschlossen wurde. Importpfade und die Form `{ url, method }` sind dieselben: Liefert das Framework das eines Tages selbst, funktionieren die Seiten weiter. Anders als der Entwurf liest das Paket nur die öffentliche Routentabelle des Frameworks und läuft deshalb auf dem veröffentlichten `laravel-rust` 0.3. Die typisierten Seiten-Props des Entwurfs brauchten Änderungen am Framework; Version 0.2 typisiert sie stattdessen mit eigenen Derives (siehe [Seiten-Props](#seiten-props)). Siehe `CHANGELOG.md`.
+Generator und TypeScript-Laufzeit sind aus dem Wayfinder-Entwurf für Laravel for Rust übernommen ([laravel/rust-framework#9](https://github.com/laravel/rust-framework/pull/9), MIT), der ungemergt geschlossen wurde. Importpfade und die Form `{ url, method }` sind die des Entwurfs; der aktuelle Entwurf des Frameworks ist ein eigener Ansatz (siehe [Warum ein Struct und warum ts-rs](#warum-ein-struct-und-warum-ts-rs)). Anders als der Entwurf liest das Paket nur die öffentliche Routentabelle des Frameworks und läuft deshalb auf dem veröffentlichten `laravel-rust` 0.3. Die typisierten Seiten-Props des Entwurfs brauchten Änderungen am Framework; Version 0.2 typisiert sie stattdessen mit eigenen Derives (siehe [Seiten-Props](#seiten-props)). Siehe `CHANGELOG.md`.
 
 ## Voraussetzungen
 
@@ -295,7 +295,7 @@ Ebenso hält ihn ein Seiten-Prop an, das heißt wie ein geteiltes Prop: Inertia 
 
 ts-rs gehört zur öffentlichen API dieser Crate: Die Typen deiner Props implementieren sein `TS`, eine neue Hauptversion von ts-rs kommt also mit einer neuen Minor-Version dieser Crate.
 
-Der Wayfinder-Entwurf des Frameworks selbst ([laravel/rust-framework#631](https://github.com/laravel/rust-framework/pull/631), offen) typisiert Modelle, Enums und Formulareingaben mit einem eigenen `#[derive(Wayfinder)]`, Seiten-Props aber noch nicht. Das Struct je Seite ist der Teil, der bleibt, wenn eine Anwendung dorthin wechselt: Nur das Derive an den Typen ihrer Props ändert sich.
+Der Wayfinder-Entwurf des Frameworks selbst ([laravel/rust-framework#631](https://github.com/laravel/rust-framework/pull/631), offen) typisiert Modelle, Enums und Formulareingaben mit einem eigenen `#[derive(Wayfinder)]`, seit Dezember 2026 auch Seiten-Props und, mit `#[wayfinder(shared)]`, gemeinsame Props. Das Struct je Seite ist der Teil, der bleibt, wenn eine Anwendung dorthin wechselt: Nur das Derive an den Typen ihrer Props ändert sich.
 
 ## Seiten eines Builds
 
