@@ -521,9 +521,14 @@ async fn a_page_the_application_names_without_its_component_stops_the_command() 
 #[test]
 #[expect(deprecated, reason = "the names before 0.3.5 stay until the next minor release")]
 fn the_names_before_0_3_5_do_what_the_new_ones_do() {
+    let new = WayfinderServiceProvider::new;
     assert_eq!(
-        format!("{:?}", WayfinderServiceProvider::new().page_modules().page("Error")),
-        format!("{:?}", with_page_modules())
+        format!("{:?}", new().page_modules()),
+        format!("{:?}", new().with_page_modules())
+    );
+    assert_eq!(
+        format!("{:?}", new().page("Error")),
+        format!("{:?}", new().with_page_without_props("Error"))
     );
 }
 
