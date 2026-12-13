@@ -172,7 +172,7 @@ pub(crate) struct Selection {
 
 /// Something the developer should fix, mostly a handler that can't get an action.
 pub(crate) enum Warning {
-    /// An entry of `except`, perhaps misspelt.
+    /// An entry of `except`, perhaps misspelled.
     ExceptMatchesNothing(String),
     /// A handler with more than one URI, which `route!` can't link to either.
     MoreThanOneRoute { handler: String, destinations: Vec<String> },
@@ -186,7 +186,7 @@ impl fmt::Display for Warning {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::ExceptMatchesNothing(module) => {
-                write!(f, "`{module}` in `except` matches no handler: is it misspelt?")
+                write!(f, "`{module}` in `except` matches no handler: is it misspelled?")
             }
             Self::MoreThanOneRoute { handler, destinations } => write!(
                 f,
@@ -216,8 +216,9 @@ pub(crate) enum LeftOut {
     WithoutHandler(usize),
     /// Handlers in the modules of `except`, which the summary names.
     Excepted { routes: usize, except: Vec<String> },
-    /// A generic handler, which has no single function to import.
-    Generic(String),
+    /// Generic handlers, which have no single function to import, by how many routes and the first of them: an
+    /// application with packages has dozens, so one line names them.
+    Generic { routes: usize, first: String },
     /// A route that answers every method, as a fallback does.
     AnswersEveryMethod(String),
 }
@@ -236,7 +237,11 @@ impl fmt::Display for LeftOut {
                 crate::counted(*routes, "route"),
                 except.join(", ")
             ),
-            Self::Generic(handler) => write!(f, "`{handler}`: a generic handler has no function to import"),
+            Self::Generic { routes, first } => write!(
+                f,
+                "{} of generic handlers, such as `{first}`: a generic handler has no function to import",
+                crate::counted(*routes, "route")
+            ),
             Self::AnswersEveryMethod(handler) => write!(f, "`{handler}`: answers every method, as a fallback does"),
         }
     }
@@ -253,15 +258,16 @@ pub(crate) fn select<'a>(routes: impl IntoIterator<Item = &'a RouteInfo>, except
     let mut by_handler: BTreeMap<&str, (HandlerPath, Vec<&RouteInfo>)> = BTreeMap::new();
     let mut without_handler = 0;
     let mut excepted = 0;
-    let mut other_reasons = Vec::new();
+    let mut generic: Vec<&str> = Vec::new();
+    let mut every_method = Vec::new();
 
     for &route in &routes {
         match HandlerPath::try_from(route.handler.as_str()) {
             Err(NotAPath::NoHandler) => without_handler += 1,
-            Err(NotAPath::Generic) => other_reasons.push(LeftOut::Generic(route.handler.clone())),
+            Err(NotAPath::Generic) => generic.push(&route.handler),
             Ok(_) if except.contains(&route.handler) => excepted += 1,
             Ok(_) if answers_every_method(route) => {
-                other_reasons.push(LeftOut::AnswersEveryMethod(route.handler.clone()));
+                every_method.push(LeftOut::AnswersEveryMethod(route.handler.clone()));
             }
             Ok(handler) => by_handler
                 .entry(&route.handler)
@@ -281,7 +287,13 @@ pub(crate) fn select<'a>(routes: impl IntoIterator<Item = &'a RouteInfo>, except
             except: except.all().into_iter().map(str::to_owned).collect(),
         });
     }
-    left_out.extend(other_reasons);
+    if let Some(first) = generic.first() {
+        left_out.push(LeftOut::Generic {
+            routes: generic.len(),
+            first: (*first).to_owned(),
+        });
+    }
+    left_out.extend(every_method);
 
     let handlers: Vec<&str> = routes.iter().map(|route| route.handler.as_str()).collect();
     let mut warnings: Vec<Warning> = except

@@ -4,6 +4,42 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.3.5 – 2026-12-13
+
+The provider's two switches for `page-modules.ts` get names that say what they do, the command's summary names the
+routes of generic handlers in one line, and every example in the README compiles.
+
+### Upgrading
+
+Raise the version to `0.3.5`. `page_modules()` and `page(..)` still work, with a deprecation warning: rename them to
+`with_page_modules()` and `with_page_without_props(..)`, which do the same. The old names go in the next minor release.
+
+A note that 0.3.3 should have carried: since 0.3.3, `wayfinder:generate` and `--check` stop at a page prop named like a
+shared prop or like Inertia's `errors`, which they let through before. A build that was green may turn red after
+`cargo update`. Rename the page's prop. Before, Inertia gave the page its own prop in place of the shared one while
+the types claimed both: a bug the check makes visible, which is why it came as a patch.
+
+### Added
+
+- `WayfinderServiceProvider::with_page_modules()` and `with_page_without_props(..)`, the new names of `page_modules()`
+  and `page(..)`. `page_modules()` read like a getter and switched writing on; `page(..)` added a page and switched
+  `page-modules.ts` on as well.
+
+### Deprecated
+
+- `WayfinderServiceProvider::page_modules()` and `page(..)`, until the next minor release.
+
+### Changed
+
+- The routes of generic handlers get one line in the summary, with how many there are and the first of them, instead
+  of one line each: an application whose packages have generic handlers got dozens.
+- US spelling in the documentation and the command's warning: "is it misspelled?".
+- The README's Rust examples compile as doctests, without running.
+- The 0.3.0 entry says the derives come out "with the same version": `laravel-rust-wayfinder-macros` has versions of
+  its own, and this crate depends on exactly one of them; this release brings it to 0.2.2.
+- CI checks with `cargo shear` that no dependency and no source file goes unused.
+- Long functions of the command, the page types and the derive are split into named steps.
+
 ## 0.3.4 – 2026-12-12
 
 ### Fixed

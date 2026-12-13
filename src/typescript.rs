@@ -159,8 +159,8 @@ fn arguments(parameters: &[&Parameter]) -> String {
     } else {
         (required..parameters.len()).collect()
     };
-    // Tuple elements are labelled by name, which a reserved word can't be.
-    let labelled = parameters
+    // Tuple elements are labeled by name, which a reserved word can't be.
+    let labeled = parameters
         .iter()
         .all(|parameter| is_js_identifier(&parameter.name) && !RESERVED.contains(&parameter.name.as_str()));
 
@@ -188,7 +188,7 @@ fn arguments(parameters: &[&Parameter]) -> String {
             .enumerate()
             .map(|(index, parameter)| {
                 let optional = if index == given { "?" } else { "" };
-                if labelled {
+                if labeled {
                     format!("{}{optional}: $Value", parameter.name)
                 } else {
                     format!("$Value{optional}")

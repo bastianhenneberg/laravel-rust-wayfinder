@@ -119,6 +119,7 @@ fn routes(route: &mut Router) {
     route.any("/pages/missing", pages::missing);
     route.get("/internal/health", internal::health);
     route.get("/generic", generic::show::<u8>);
+    route.get("/generic/wide", generic::show::<u16>);
     route.get("/closure", || async { "closure" });
     route.redirect("/old", "/users");
     route.fallback(|| async { laravel::abort(404) });
@@ -199,8 +200,12 @@ async fn an_action_is_generated_for_each_handler_module() {
             "`generate::pages::delete` and `generate::pages::delete_method` share the TypeScript name `deleteMethod`",
         )
         .assert_error_output_contains("`generate::pages::missing`: answers every method")
-        .assert_error_output_contains("`generate::generic::show<u8>`: a generic handler has no function to import")
-        .assert_error_output_contains("No action for 3 routes without a handler (closures, redirects, views).");
+        .assert_error_output_contains(
+            "No action for 2 routes of generic handlers, such as `generate::generic::show<u8>`: a generic handler has \
+             no function to import.",
+        )
+        .assert_error_output_contains("No action for 3 routes without a handler (closures, redirects, views).")
+        .assert_error_output_missing("show<u16>");
 
     let generated = dir.path().join("resources/js/actions");
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/generated/actions");
@@ -263,7 +268,7 @@ async fn an_entry_in_except_that_matches_no_handler_is_warned_about() {
     .command("wayfinder:generate")
     .await
     .assert_successful()
-    .assert_error_output_contains("`generate::intenral` in `except` matches no handler: is it misspelt?");
+    .assert_error_output_contains("`generate::intenral` in `except` matches no handler: is it misspelled?");
 }
 
 #[tokio::test]

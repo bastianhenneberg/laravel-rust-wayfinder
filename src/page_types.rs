@@ -195,22 +195,9 @@ fn render_from<'a>(registered: impl IntoIterator<Item = &'a Registered>) -> Page
                 registered.rust_name
             ));
         }
-        for field in fields {
-            let sharer = if field.name == INERTIA_SHARED {
-                "Inertia shares with every page for the validation errors".to_owned()
-            } else if let Some((shared, shared_fields)) = &shared
-                && shared_fields.iter().any(|shared| shared.name == field.name)
-            {
-                format!("`{}` shares with the pages", shared.rust_name)
-            } else {
-                continue;
-            };
-            types.problems.push(format!(
-                "`{}`, the page `{component}`, has the prop `{}`, which {sharer}: Inertia lays a page's props over the \
-                 shared ones, so the page would get its own instead; rename the page's prop",
-                registered.rust_name, field.name
-            ));
-        }
+        types
+            .problems
+            .extend(shadowed_props(component, registered, fields, shared.as_ref()));
         let docs = match registered.docs {
             "" => format!("The props of the page `{component}`."),
             docs => docs.to_owned(),
@@ -225,36 +212,8 @@ fn render_from<'a>(registered: impl IntoIterator<Item = &'a Registered>) -> Page
         named.insert("SharedData".to_owned(), registered.rust_name);
         declarations.push(declaration("SharedData", docs, fields));
     }
-    for (name, declared) in &types.declared {
-        if let Some(rust_name) = named.get(name) {
-            types.problems.push(format!(
-                "`{rust_name}` and `{}` share the TypeScript name `{name}`: rename the type with `#[ts(rename = \"..\")]`",
-                declared.rust_name
-            ));
-        } else if RESERVED.contains(&name.as_str()) {
-            types.problems.push(format!(
-                "`{}` has the TypeScript name `{name}`, which the generated file needs for itself: rename the type with \
-                 `#[ts(rename = \"..\")]`",
-                declared.rust_name
-            ));
-        }
-    }
-
-    let mut file = format!("{HEADER}\n// The props of the Inertia pages, from the Rust types their handlers render.\n");
-    for declared in types.declared.values() {
-        let _ = write!(file, "\n{}\n", declared.declaration);
-    }
-    for declaration in declarations {
-        let _ = write!(file, "\n{declaration}");
-    }
-    file.push_str("\n/** Each page's props, by the page's component. */\nexport type PagePropsByComponent = {\n");
-    for component in pages.keys() {
-        let _ = writeln!(file, "    {}: {};", quote(component), type_name_of(component));
-    }
-    file.push_str(
-        "};\n\n/** The props of the page `Component`, such as `PageProps<'users/Index'>`. */\n\
-         export type PageProps<Component extends keyof PagePropsByComponent> = PagePropsByComponent[Component];\n",
-    );
+    types.problems.extend(clashing_type_names(&types.declared, &named));
+    let file = file(&types.declared, &declarations, pages.keys().copied());
 
     PageTypes {
         file: Some(file),
@@ -264,6 +223,85 @@ fn render_from<'a>(registered: impl IntoIterator<Item = &'a Registered>) -> Page
             .collect(),
         problems: types.problems,
     }
+}
+
+/// Why each prop of the page `component` that is named like a shared prop can't be: Inertia lays a page's props over
+/// the shared ones.
+fn shadowed_props(
+    component: &str,
+    page: &Registered,
+    fields: &[Field],
+    shared_props: Option<&(&Registered, Vec<Field>)>,
+) -> Vec<String> {
+    fields
+        .iter()
+        .filter_map(|field| {
+            let sharer = if field.name == INERTIA_SHARED {
+                "Inertia shares with every page for the validation errors".to_owned()
+            } else if let Some((shared, shared_fields)) = shared_props
+                && shared_fields.iter().any(|shared| shared.name == field.name)
+            {
+                format!("`{}` shares with the pages", shared.rust_name)
+            } else {
+                return None;
+            };
+            Some(format!(
+                "`{}`, the page `{component}`, has the prop `{}`, which {sharer}: Inertia lays a page's props over the \
+                 shared ones, so the page would get its own instead; rename the page's prop",
+                page.rust_name, field.name
+            ))
+        })
+        .collect()
+}
+
+/// Why each type the props use can't keep its TypeScript name: a page or `SharedData` has it, or the file needs it for
+/// itself.
+fn clashing_type_names(declared: &BTreeMap<String, Declared>, named: &BTreeMap<String, &str>) -> Vec<String> {
+    declared
+        .iter()
+        .filter_map(|(name, declared)| {
+            if let Some(rust_name) = named.get(name) {
+                Some(format!(
+                    "`{rust_name}` and `{}` share the TypeScript name `{name}`: rename the type with `#[ts(rename = \"..\")]`",
+                    declared.rust_name
+                ))
+            } else if RESERVED.contains(&name.as_str()) {
+                Some(format!(
+                    "`{}` has the TypeScript name `{name}`, which the generated file needs for itself: rename the type \
+                     with `#[ts(rename = \"..\")]`",
+                    declared.rust_name
+                ))
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+/// The contents of [`FILE`]: the types the props use, the declarations of the pages and shared props, and the lookup
+/// by component.
+fn file<'a>(
+    declared: &BTreeMap<String, Declared>,
+    declarations: &[String],
+    components: impl Iterator<Item = &'a str>,
+) -> String {
+    let mut file = format!("{HEADER}\n// The props of the Inertia pages, from the Rust types their handlers render.\n");
+    for declared in declared.values() {
+        let _ = write!(file, "\n{}\n", declared.declaration);
+    }
+    for declaration in declarations {
+        let _ = write!(file, "\n{declaration}");
+    }
+    file.push_str("\n/** Each page's props, by the page's component. */\nexport type PagePropsByComponent = {\n");
+    for component in components {
+        let _ = writeln!(file, "    {}: {};", quote(component), type_name_of(component));
+    }
+    file.push_str(
+        "};\n\n/** The props of the page `Component`, such as `PageProps<'users/Index'>`. */\n\
+         export type PageProps<Component extends keyof PagePropsByComponent> = PagePropsByComponent[Component];\n",
+    );
+
+    file
 }
 
 /// The registered pages and shared props, with their fields and every type those use.

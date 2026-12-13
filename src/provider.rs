@@ -35,7 +35,7 @@ impl WayfinderServiceProvider {
     /// Leave out the handlers in these modules, such as `app::http::handlers::internal`, or a
     /// single handler, such as `app::http::handlers::health::show`, in addition to the
     /// framework's and the developer tools'. The command warns about one that matches no
-    /// handler, such as a misspelt module.
+    /// handler, such as a misspelled module.
     #[must_use]
     pub fn except(mut self, modules: impl IntoIterator<Item = impl Into<String>>) -> Self {
         self.except.extend(modules.into_iter().map(Into::into));
@@ -47,20 +47,39 @@ impl WayfinderServiceProvider {
     /// feature, then bundles neither it nor what only it imports. See "Pages of a build" in the
     /// README.
     #[must_use]
-    pub fn page_modules(mut self) -> Self {
+    pub fn with_page_modules(mut self) -> Self {
         self.page_modules.enabled = true;
         self
     }
 
     /// A page component the application renders without a `#[derive(Page)]`, such as the error
     /// page of its Inertia middleware: it gets a loader in `wayfinder/page-modules.ts`, and no
-    /// props type. As only that file has a use for it, it switches [`page_modules`](Self::page_modules)
-    /// on.
+    /// props type. As only that file has a use for it, it switches
+    /// [`with_page_modules`](Self::with_page_modules) on.
     #[must_use]
-    pub fn page(mut self, component: impl Into<String>) -> Self {
-        self.page_modules.enabled = true;
+    pub fn with_page_without_props(mut self, component: impl Into<String>) -> Self {
         self.page_modules.without_props.push(component.into());
-        self
+        self.with_page_modules()
+    }
+
+    /// The name [`with_page_modules`](Self::with_page_modules) had before 0.3.5.
+    #[deprecated(
+        since = "0.3.5",
+        note = "use `with_page_modules`, which says that it switches writing on"
+    )]
+    #[must_use]
+    pub fn page_modules(self) -> Self {
+        self.with_page_modules()
+    }
+
+    /// The name [`with_page_without_props`](Self::with_page_without_props) had before 0.3.5.
+    #[deprecated(
+        since = "0.3.5",
+        note = "use `with_page_without_props`, which says that it adds a page and switches `page-modules.ts` on"
+    )]
+    #[must_use]
+    pub fn page(self, component: impl Into<String>) -> Self {
+        self.with_page_without_props(component)
     }
 }
 

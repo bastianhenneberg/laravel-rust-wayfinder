@@ -126,44 +126,13 @@ struct Field {
 
 fn expand(input: TokenStream2, kind: Kind) -> syn::Result<TokenStream2> {
     let input: DeriveInput = syn::parse2(input)?;
-    if !input.generics.params.is_empty() {
-        return Err(syn::Error::new(
-            input.generics.span(),
-            "page props can't be generic: TypeScript needs one type per page",
-        ));
-    }
-    let Data::Struct(data) = &input.data else {
-        return Err(syn::Error::new(
-            input.ident.span(),
-            "page props must be a struct with named fields, or a unit struct for a page without props",
-        ));
-    };
-    let fields = match &data.fields {
-        Fields::Named(named) => named.named.iter().map(field).collect::<syn::Result<Vec<_>>>()?,
-        Fields::Unit => Vec::new(),
-        Fields::Unnamed(_) => {
-            return Err(syn::Error::new(
-                data.fields.span(),
-                "page props must be a struct with named fields, or a unit struct for a page without props",
-            ));
-        }
-    };
+    let fields = fields_of(&input)?;
     let component = component(&input.attrs, kind)?;
 
     let ident = &input.ident;
     let vis = &input.vis;
     let private = quote!(::laravel_rust_wayfinder::__private);
-    let inserts = fields.iter().map(|field| {
-        let (ident, name) = (&field.ident, &field.name);
-        match field.sent {
-            Sent::WhenSome => quote_spanned! {field.span=>
-                if let ::core::option::Option::Some(value) = self.#ident {
-                    props.insert(#name, value);
-                }
-            },
-            Sent::Always | Sent::Deferred => quote_spanned! {field.span=> props.insert(#name, self.#ident); },
-        }
-    });
+    let into_props = into_props(vis, &fields);
     let described = fields.iter().map(|field| {
         let (name, ty, docs) = (&field.name, &field.ty, &field.docs);
         match field.sent {
@@ -171,20 +140,6 @@ fn expand(input: TokenStream2, kind: Kind) -> syn::Result<TokenStream2> {
             Sent::WhenSome | Sent::Deferred => quote_spanned! {field.span=> fields.add_optional::<#ty>(#name, #docs); },
         }
     });
-    let new_props = if fields.is_empty() {
-        quote!(let props = #private::Props::new();)
-    } else {
-        quote!(let mut props = #private::Props::new();)
-    };
-    let into_props = quote! {
-        /// The props, as the page receives them.
-        #[must_use]
-        #vis fn into_props(self) -> #private::Props {
-            #new_props
-            #(#inserts)*
-            props
-        }
-    };
     let docs = docs(&input.attrs);
     let rust_name = quote!(::core::concat!(
         ::core::module_path!(),
@@ -235,6 +190,61 @@ fn expand(input: TokenStream2, kind: Kind) -> syn::Result<TokenStream2> {
             #private::inventory::submit! { #registered }
         };
     })
+}
+
+/// The props of a struct with named fields, none of a unit struct; anything else has no props TypeScript can name.
+fn fields_of(input: &DeriveInput) -> syn::Result<Vec<Field>> {
+    if !input.generics.params.is_empty() {
+        return Err(syn::Error::new(
+            input.generics.span(),
+            "page props can't be generic: TypeScript needs one type per page",
+        ));
+    }
+    let Data::Struct(data) = &input.data else {
+        return Err(syn::Error::new(
+            input.ident.span(),
+            "page props must be a struct with named fields, or a unit struct for a page without props",
+        ));
+    };
+    match &data.fields {
+        Fields::Named(named) => named.named.iter().map(field).collect(),
+        Fields::Unit => Ok(Vec::new()),
+        Fields::Unnamed(_) => Err(syn::Error::new(
+            data.fields.span(),
+            "page props must be a struct with named fields, or a unit struct for a page without props",
+        )),
+    }
+}
+
+/// `into_props()`, which puts each field in the props as the page receives it.
+fn into_props(vis: &syn::Visibility, fields: &[Field]) -> TokenStream2 {
+    let private = quote!(::laravel_rust_wayfinder::__private);
+    let inserts = fields.iter().map(|field| {
+        let (ident, name) = (&field.ident, &field.name);
+        match field.sent {
+            Sent::WhenSome => quote_spanned! {field.span=>
+                if let ::core::option::Option::Some(value) = self.#ident {
+                    props.insert(#name, value);
+                }
+            },
+            Sent::Always | Sent::Deferred => quote_spanned! {field.span=> props.insert(#name, self.#ident); },
+        }
+    });
+    let new_props = if fields.is_empty() {
+        quote!(let props = #private::Props::new();)
+    } else {
+        quote!(let mut props = #private::Props::new();)
+    };
+
+    quote! {
+        /// The props, as the page receives them.
+        #[must_use]
+        #vis fn into_props(self) -> #private::Props {
+            #new_props
+            #(#inserts)*
+            props
+        }
+    }
 }
 
 /// The component of `#[page("users/Index")]`, which a page needs and shared props don't have.

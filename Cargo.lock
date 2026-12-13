@@ -1963,7 +1963,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-wayfinder"
-version = "0.3.4"
+version = "0.3.5"
 dependencies = [
  "icu_normalizer",
  "inventory",
@@ -1980,7 +1980,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-wayfinder-macros"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "proc-macro2",
  "quote",

@@ -38,7 +38,6 @@ impl Generate {
         let pages = page_types::render();
         let base = app.config().app.base_path.clone();
         let dir = base.join(&self.path);
-        let shown = |path: &Path| path.strip_prefix(&base).unwrap_or(path).display().to_string();
 
         for warning in selection.warnings.iter().chain(&rendered.warnings) {
             console.warn(warning.to_string());
@@ -66,51 +65,26 @@ impl Generate {
             files.insert(PathBuf::from(page_modules::FILE), file);
         }
         let generated = Arc::new(files);
-        let in_the_way = blocking(&dir, &generated, files::in_the_way).await?;
-        if !in_the_way.is_empty() {
-            console.error(format!(
-                "These paths in {} are in the way of the route actions, so nothing was written:",
-                self.path.display()
-            ));
-            for found in in_the_way {
-                console.line(format!("{}: {}", shown(&found.path), found.reason));
-            }
-            console.line(
-                "Move or rename what is yours, and replace a link by the directory it points to; delete a file only if \
-                 the command may write it. Then run `wayfinder:generate` again.",
-            );
+        if stopped_by_paths_in_the_way(&dir, &generated, &base, &self.path, console).await? {
             return Ok(1);
         }
 
         for leftover in blocking(&dir, &generated, |dir, _| files::leftovers(dir)).await? {
             console.warn(format!(
                 "{}: a temporary file left by an interrupted run; delete it.",
-                shown(&leftover)
+                shown(&base, &leftover)
             ));
         }
 
         if self.check {
-            let outdated = blocking(&dir, &generated, files::outdated).await?;
-            if outdated.is_empty() {
-                console.success(format!("{what} in {} are up to date.", self.path.display()));
-                return Ok(0);
-            }
-            console.error(format!(
-                "{what} in {} are out of date: run `wayfinder:generate`.",
-                self.path.display()
-            ));
-            for path in outdated {
-                console.line(shown(&path));
-            }
-            return Ok(1);
+            return checked(&dir, &generated, &base, &self.path, what, console).await;
         }
 
         let written = blocking(&dir, &generated, files::write).await?;
         for reason in &selection.left_out {
             console.info(format!("No action for {reason}."));
         }
-        let pages_file = dir.join(page_types::FILE);
-        let pages_changed = written.changed.contains(&pages_file);
+        let pages_changed = written.changed.contains(&dir.join(page_types::FILE));
         console.success(format!(
             "Generated the route actions for {} in {}: {} changed, {} removed.",
             crate::counted(rendered.actions, "handler"),
@@ -130,6 +104,64 @@ impl Generate {
     }
 }
 
+/// `path` as the application's developer reads it: relative to `base` where it lies inside.
+fn shown(base: &Path, path: &Path) -> String {
+    path.strip_prefix(base).unwrap_or(path).display().to_string()
+}
+
+/// Whether something of the developer's lies where a generated file goes, as `console` then says: nothing may be
+/// written.
+async fn stopped_by_paths_in_the_way(
+    dir: &Path,
+    generated: &Arc<BTreeMap<PathBuf, String>>,
+    base: &Path,
+    path: &Path,
+    console: &mut Console,
+) -> laravel::Result<bool> {
+    let in_the_way = blocking(dir, generated, files::in_the_way).await?;
+    if in_the_way.is_empty() {
+        return Ok(false);
+    }
+
+    console.error(format!(
+        "These paths in {} are in the way of the route actions, so nothing was written:",
+        path.display()
+    ));
+    for found in in_the_way {
+        console.line(format!("{}: {}", shown(base, &found.path), found.reason));
+    }
+    console.line(
+        "Move or rename what is yours, and replace a link by the directory it points to; delete a file only if the \
+         command may write it. Then run `wayfinder:generate` again.",
+    );
+    Ok(true)
+}
+
+/// `--check`: `0` when every file in `dir` is as the command would write it, else `1` with the files that are not.
+async fn checked(
+    dir: &Path,
+    generated: &Arc<BTreeMap<PathBuf, String>>,
+    base: &Path,
+    path: &Path,
+    what: &str,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    let outdated = blocking(dir, generated, files::outdated).await?;
+    if outdated.is_empty() {
+        console.success(format!("{what} in {} are up to date.", path.display()));
+        return Ok(0);
+    }
+
+    console.error(format!(
+        "{what} in {} are out of date: run `wayfinder:generate`.",
+        path.display()
+    ));
+    for outdated in outdated {
+        console.line(shown(base, &outdated));
+    }
+    Ok(1)
+}
+
 /// Each page component the command writes something for, with what renders it: the pages, and with
 /// page modules also those the application names without props.
 fn components_of(pages: &PageTypes, page_modules: &PageModules) -> Vec<(String, String)> {
@@ -139,12 +171,12 @@ fn components_of(pages: &PageTypes, page_modules: &PageModules) -> Vec<(String, 
         .map(|(component, rust_name)| ((*component).to_owned(), format!("`{rust_name}`")))
         .collect();
     if page_modules.enabled {
-        components.extend(
-            page_modules
-                .without_props
-                .iter()
-                .map(|component| (component.clone(), "`WayfinderServiceProvider::page`".to_owned())),
-        );
+        components.extend(page_modules.without_props.iter().map(|component| {
+            (
+                component.clone(),
+                "`WayfinderServiceProvider::with_page_without_props`".to_owned(),
+            )
+        }));
     }
     components
 }

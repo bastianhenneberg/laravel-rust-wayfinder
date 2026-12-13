@@ -429,7 +429,9 @@ fn a_page_knows_its_component() {
 }
 
 fn with_page_modules() -> WayfinderServiceProvider {
-    WayfinderServiceProvider::new().page_modules().page("Error")
+    WayfinderServiceProvider::new()
+        .with_page_modules()
+        .with_page_without_props("Error")
 }
 
 #[tokio::test]
@@ -505,12 +507,24 @@ async fn without_page_modules_none_are_written_and_an_earlier_file_is_taken_away
 async fn a_page_the_application_names_without_its_component_stops_the_command() {
     let dir = with_pages();
 
-    app_with(dir.path(), WayfinderServiceProvider::new().page("Eror"))
-        .command("wayfinder:generate")
-        .await
-        .assert_exit_code(1)
-        .assert_output_contains("`Eror`, rendered by `WayfinderServiceProvider::page`");
+    app_with(
+        dir.path(),
+        WayfinderServiceProvider::new().with_page_without_props("Eror"),
+    )
+    .command("wayfinder:generate")
+    .await
+    .assert_exit_code(1)
+    .assert_output_contains("`Eror`, rendered by `WayfinderServiceProvider::with_page_without_props`");
     assert!(!dir.path().join("resources/js/wayfinder").exists());
+}
+
+#[test]
+#[expect(deprecated, reason = "the names before 0.3.5 stay until the next minor release")]
+fn the_names_before_0_3_5_do_what_the_new_ones_do() {
+    assert_eq!(
+        format!("{:?}", WayfinderServiceProvider::new().page_modules().page("Error")),
+        format!("{:?}", with_page_modules())
+    );
 }
 
 #[tokio::test]
@@ -522,10 +536,13 @@ async fn a_page_the_application_names_switches_page_modules_on() {
     )
     .unwrap();
 
-    app_with(dir.path(), WayfinderServiceProvider::new().page("Error"))
-        .command("wayfinder:generate")
-        .await
-        .assert_successful();
+    app_with(
+        dir.path(),
+        WayfinderServiceProvider::new().with_page_without_props("Error"),
+    )
+    .command("wayfinder:generate")
+    .await
+    .assert_successful();
 
     let modules = read(dir.path().join("resources/js/wayfinder/page-modules.ts"));
     assert!(
