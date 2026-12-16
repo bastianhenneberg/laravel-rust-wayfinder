@@ -43,7 +43,7 @@ cargo add laravel-rust-wayfinder
 
 In `src/app.rs`, in the `Application::configure()` chain:
 
-```rust,no_run
+```rust
 use laravel::Application;
 use laravel_rust_wayfinder::WayfinderServiceProvider;
 
@@ -65,7 +65,7 @@ Nothing to connect: the package doesn't know your users. Who may open a route is
 
 Which handlers a page may link to. Leave out modules or single handlers with `except`:
 
-```rust,no_run
+```rust
 use laravel_rust_wayfinder::WayfinderServiceProvider;
 
 WayfinderServiceProvider::new().except(["app::http::handlers::internal", "app::http::handlers::health::show"]);
@@ -156,9 +156,8 @@ Inertia's `<Form>`, `useForm` and `router` take the plain function: `<Form actio
 
 A page's props are a struct, one per page. `#[derive(Page)]` names the page's component, builds its props field by field, and registers it for `wayfinder:generate`:
 
-```rust,no_run
+```rust
 use laravel::inertia::Page;
-# use laravel::prelude::route;
 use laravel_rust_wayfinder::Page;
 use serde::Serialize;
 use ts_rs::TS;
@@ -185,7 +184,6 @@ pub async fn index() -> laravel::Result<Page> {
     let users = Vec::new(); // …
     Ok(Index { users, create: route!(create)? }.render())
 }
-# async fn create() -> &'static str { "" }
 ```
 
 The derive gives the struct `COMPONENT`, `into_props()` and `render()` of its own, so there is no trait to import, and the derive sits next to the framework's `Page` without a clash: one is a macro, the other a type. A page without props is a unit struct: `#[derive(Page)] #[page("Home")] struct Home;`.
@@ -222,10 +220,9 @@ A prop that a handler leaves out or renames is a compile error in the handler; o
 - A field with `skip_serializing_if` is only optional in TypeScript with `#[serde(default, skip_serializing_if = "..")]` or `#[ts(optional)]` (`#[ts(optional_fields)]` on the struct for all its `Option`s); without either, ts-rs takes it for one that is always there.
 - `laravel::time::Timestamp` and `laravel::numeric::Decimal` are `string`, as JSON sends them, also inside an `Option`, a `Vec` or a map, in a type of your own that has `#[typescript]` in place of `#[derive(TS)]`. Directly on a page struct they don't work, since `#[derive(Page)]` takes no `#[ts(..)]`: put them in such a type. ts-rs has no `TS` for them (it supports `jiff` 0.2, the framework uses `jiff` 1), and only ts-rs or the framework could add one, so `#[typescript]` writes `#[ts(as = "String")]` on such a field for you. It knows them by name and has the compiler confirm each one: a type of your own named `Timestamp` or `Decimal` is a compile error until you describe it with `#[ts(as = "..")]`. An alias (`type When = Timestamp`) hides the name, so the field stays ts-rs's and fails to compile as it did before: name the type itself, or mark the field. A field that says how it is written already, with `#[ts(as)]`, `#[ts(type)]`, `#[serde(with)]` or `#[serde(serialize_with)]`, is left as it is, so a timestamp sent as seconds stays yours to type. `laravel::str::Uuid` is `string` everywhere, with or without `#[typescript]`.
 
-  ```rust,no_run
+  ```rust
   use laravel::time::Timestamp;
   use laravel_rust_wayfinder::typescript;
-  # use serde::Serialize;
 
   #[typescript]
   #[derive(Serialize)]
@@ -241,7 +238,7 @@ A prop that a handler leaves out or renames is a compile error in the handler; o
 - `#[page(omit_if_none)]` on an `Option<T>` leaves the prop out when it is `None`, for a prop only some users may see; the page gets `name?: T`.
 - `Deferred<T>` is fetched right after the first render, as Inertia's deferred props are; the page gets `name?: T` until it arrives:
 
-```rust,no_run
+```rust
 use laravel_rust_wayfinder::{Deferred, Page};
 
 #[derive(Page)]
@@ -251,10 +248,7 @@ pub struct Dashboard {
     visits: Deferred<u64>,
 }
 
-# async fn visits() -> laravel::Result<u64> { Ok(0) }
-# fn dashboard(greeting: String) -> laravel::inertia::Page {
 Dashboard { greeting, visits: Deferred::new(async move || visits().await).group("stats") }.render()
-# }
 ```
 
 `.group("..")` fetches it with the others of its group, and `.rescue()` leaves only this prop out when it fails.
@@ -263,21 +257,16 @@ Dashboard { greeting, visits: Deferred::new(async move || visits().await).group(
 
 The props every page receives, from your Inertia middleware, are a struct with `#[derive(SharedProps)]`. Their type is `SharedData`:
 
-```rust,no_run
-# use laravel::inertia::Props;
-# use laravel_rust_wayfinder::SharedProps;
+```rust
 #[derive(SharedProps)]
 pub struct Shared {
     name: String,
     sidebar_open: bool,
 }
 
-# fn package_props() -> Props { Props::new() }
-# fn share(name: String, sidebar_open: bool) -> laravel::Result<Props> {
 let mut shared = Shared { name, sidebar_open }.into_props();
 shared.extend(package_props()); // a package's own, such as laravel_rust_localization::inertia::shared(&["app"])
 Ok(shared)
-# }
 ```
 
 Tell Inertia about them once, with whatever packages add next to them:
@@ -310,7 +299,7 @@ The framework's own Wayfinder draft ([laravel/rust-framework#631](https://github
 
 Inertia finds a page's component with `import.meta.glob('./pages/**/*.tsx')`, which bundles every file under `pages/`, whether the program renders it or not. An application whose Cargo features leave parts out, with their handlers and pages, can resolve from what the program renders instead: with `with_page_modules()`, the command also writes `wayfinder/page-modules.ts`, a loader for each page, each loaded on its first visit.
 
-```rust,no_run
+```rust
 use laravel::Application;
 use laravel_rust_wayfinder::WayfinderServiceProvider;
 

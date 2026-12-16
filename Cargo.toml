@@ -9,7 +9,15 @@ repository.workspace = true
 readme = "README.md"
 keywords = ["laravel", "wayfinder", "typescript", "routes", "inertia"]
 categories = ["web-programming", "development-tools"]
-include = ["/src/**", "/resources/js/wayfinder.ts", "/Cargo.toml", "/README.md", "/LICENSE", "/CHANGELOG.md"]
+include = [
+    "/src/**",
+    "/resources/js/wayfinder.ts",
+    "/Cargo.toml",
+    "/README.md",
+    "/docs/readme-examples.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+]
 
 [dependencies]
 laravel-rust = { version = "0.3.0", default-features = false, features = ["inertia"] }

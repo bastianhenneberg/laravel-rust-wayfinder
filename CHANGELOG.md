@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Documentation
+
+- The README shows only the code of its examples: what they need around them to compile is in
+  `docs/readme-examples.md`, which the doctests compile, and `tests/readme.rs` keeps both READMEs showing the same
+  code. docs.rs still shows the README as the crate's page. The crate ships the file, so its doctests compile from the
+  published crate too.
+
 ## 0.3.5 – 2026-12-13
 
 The provider's two switches for `page-modules.ts` get names that say what they do, the command's summary names the

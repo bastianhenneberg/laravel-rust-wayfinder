@@ -1,4 +1,6 @@
-#![doc = include_str!("../README.md")]
+// docs.rs shows the README as the crate's page; its examples compile from docs/readme-examples.md instead, with what
+// they need around them.
+#![cfg_attr(not(doctest), doc = include_str!("../README.md"))]
 #![warn(
     missing_docs,
     missing_debug_implementations,
@@ -39,6 +41,10 @@ fn counted(count: usize, noun: &str) -> String {
         format!("{count} {noun}s")
     }
 }
+
+#[doc = include_str!("../docs/readme-examples.md")]
+#[cfg(doctest)]
+struct ReadmeExamples;
 
 #[cfg(test)]
 mod tests {
