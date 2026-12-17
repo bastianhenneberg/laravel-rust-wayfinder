@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { action } from '../wayfinder';
+
 import { show as showArchive } from '../../../tests/fixtures/generated/actions/generate/archive';
 import { show as showFile } from '../../../tests/fixtures/generated/actions/generate/files';
 import { sagÜber } from '../../../tests/fixtures/generated/actions/generate/grüße';
@@ -68,6 +70,20 @@ describe('parameters', () => {
 
     it('keep the slashes of a wildcard', () => {
         expect(showFile.url('docs/read me.txt')).toBe('/files/docs/read%20me.txt');
+    });
+
+    it('cannot leave the host through a wildcard first in the URI', () => {
+        const page = action<string, ['get']>({
+            handler: 'pages::show',
+            methods: ['get'],
+            uri: '/{*page}',
+            segments: [['', { name: 'page', wildcard: true }]],
+        });
+
+        expect(page.url('/evil.example/x')).toBe('/%2Fevil.example/x');
+        expect(page.url('//evil.example')).toBe('/%2F/evil.example');
+        expect(page.url('docs/intro')).toBe('/docs/intro');
+        expect(showFile.url('/evil.example/x')).toBe('/files//evil.example/x');
     });
 
     it('fill text before a parameter in the same segment', () => {

@@ -711,3 +711,35 @@ async fn route_urls_are_those_the_runtime_is_compared_with() {
         &response.text(),
     );
 }
+
+mod catch_all {
+    use laravel::prelude::*;
+
+    pub async fn show(Params(page): Params<String>) -> String {
+        page
+    }
+}
+
+// The runtime encodes the leading slash of such a value, where `route!` builds an absolute URL with `//` in its path:
+// the route gets the same value from both.
+#[tokio::test]
+async fn a_wildcard_first_in_the_uri_gets_an_encoded_leading_slash_as_the_slash() {
+    let app = Application::configure()
+        .with_config(|config, _| config.app.key = Some(Encrypter::generate_key(Cipher::Aes256Cbc)))
+        .with_routing(|routing, _| {
+            routing.web(|route| {
+                route.get("/{*page}", catch_all::show);
+            });
+        })
+        .create();
+
+    for (path, page) in [
+        ("/%2Fevil.example/x", "/evil.example/x"),
+        ("//evil.example/x", "/evil.example/x"),
+        ("/docs/intro", "docs/intro"),
+    ] {
+        let response = app.get(path).await;
+        response.assert_ok();
+        assert_eq!(response.text(), page, "{path}");
+    }
+}

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- A wildcard first in a route's URI, such as `/{*page}`, can't make a link to another host: a value starting with `/`
+  gave `//evil.example/…`, which a browser reads as a URL without its scheme. The runtime encodes that leading slash
+  as `%2F`, and the route gets the same value.
+
 ### Changed
 
 - The tooling's `package.json` names the crate's version again, and a test keeps them together.
