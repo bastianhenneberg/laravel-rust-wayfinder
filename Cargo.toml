@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-wayfinder"
-version = "0.3.5"
+version = "0.4.0"
 edition.workspace = true
 rust-version.workspace = true
 description = "Typed TypeScript for the routes and Inertia page props of a Laravel for Rust application, in the style of Laravel Wayfinder."
@@ -20,7 +20,7 @@ include = [
 ]
 
 [dependencies]
-laravel-rust = { version = "0.3.0", default-features = false, features = ["inertia"] }
+laravel-rust = { version = "0.4.0", default-features = false, features = ["inertia"] }
 laravel-rust-wayfinder-macros = { version = "=0.2.2", path = "macros" }
 # `Deferred` holds what serializes; the framework's Inertia props rest on it (MIT or Apache-2.0).
 serde = "1"

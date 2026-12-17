@@ -61,26 +61,6 @@ impl WayfinderServiceProvider {
         self.page_modules.without_props.push(component.into());
         self.with_page_modules()
     }
-
-    /// The name [`with_page_modules`](Self::with_page_modules) had before 0.3.5.
-    #[deprecated(
-        since = "0.3.5",
-        note = "use `with_page_modules`, which says that it switches writing on"
-    )]
-    #[must_use]
-    pub fn page_modules(self) -> Self {
-        self.with_page_modules()
-    }
-
-    /// The name [`with_page_without_props`](Self::with_page_without_props) had before 0.3.5.
-    #[deprecated(
-        since = "0.3.5",
-        note = "use `with_page_without_props`, which says that it adds a page and switches `page-modules.ts` on"
-    )]
-    #[must_use]
-    pub fn page(self, component: impl Into<String>) -> Self {
-        self.with_page_without_props(component)
-    }
 }
 
 /// Left out in every application: the framework's handlers and the developer tools'.
