@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- The tooling's `package.json` names the crate's version again, and a test keeps them together.
+
 ## 0.4.0 – 2026-12-17
 
 The package runs on `laravel-rust` 0.4, which closes several request and WebSocket memory amplification paths, and the

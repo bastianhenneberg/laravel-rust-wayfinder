@@ -19,7 +19,8 @@ reused by others, so it is held to library standards, not application standards.
   `resources/js/tests/pages.test.ts` type-checks.
 - `macros/` is the second crate of the workspace, `laravel-rust-wayfinder-macros`: the two derives.
   It is published with the same version and only used through the main crate.
-- `package.json` is tooling only (TypeScript, Vite+): no npm package, the runtime ships in the crate.
+- `package.json` is tooling only (TypeScript, Vite+): no npm package, the runtime ships in the crate. It and its lock
+  name the crate's version, and `tests/versions.rs` fails until a release raises all three.
 - `.agents/skills/` — agent skills (see Skills below).
 
 ## Commands
