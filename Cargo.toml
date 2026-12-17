@@ -24,7 +24,8 @@ laravel-rust = { version = "0.4.0", default-features = false, features = ["inert
 laravel-rust-wayfinder-macros = { version = "=0.2.2", path = "macros" }
 # `Deferred` holds what serializes; the framework's Inertia props rest on it (MIT or Apache-2.0).
 serde = "1"
-# Registers each page where its struct is declared; the framework collects its services the same way (MIT or Apache-2.0).
+# Registers each page where its struct is declared; the framework collects its services the same way
+# (MIT or Apache-2.0).
 inventory = "0.3"
 # Turns the Rust types of page props into TypeScript, serde attributes included (MIT); see the README for the choice.
 # `uuid-impl` describes `laravel::str::Uuid`, which is `uuid` 1, as a string.

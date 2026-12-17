@@ -124,7 +124,8 @@ pub use laravel_rust_wayfinder_macros::SharedProps;
 /// (it knows `jiff` 0.2, the framework uses `jiff` 1), and only ts-rs or the framework could add
 /// one, so `#[typescript]` writes the field `#[ts(as = "String")]` for you. It knows them by name;
 /// a type of your own called `Timestamp` or `Decimal` doesn't compile until you describe it
-/// yourself, and neither does an alias such as `type When = Timestamp`, which hides the name. A field that already says how it is written, with `#[ts(as = "..")]`,
+/// yourself, and neither does an alias such as `type When = Timestamp`, which hides the name.
+/// A field that already says how it is written, with `#[ts(as = "..")]`,
 /// `#[ts(type = "..")]`, `#[serde(with = "..")]` or `#[serde(serialize_with = "..")]`, is left as it
 /// is: a timestamp sent as seconds, as above, is a number. `laravel::str::Uuid` has a `TS` of its
 /// own, which is also a `string`.
