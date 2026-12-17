@@ -45,7 +45,7 @@ Load the relevant skill under `.agents/skills/` (Claude Code finds them through 
 `skills-lock.json` pins the ones installed with `npx skills add`):
 
 - `writing-laravel-rust-apps` — locating the version-matched framework docs
-  (`scripts/docs-path.sh`), structure and Rust style. Never guess a Laravel for Rust API from
+  (`scripts/docs-path.mjs`), structure and Rust style. Never guess a Laravel for Rust API from
   Laravel for PHP.
 - `inertia-frontend`, `testing-laravel-rust-apps` — the framework parts this crate plugs into.
 - `rust-best-practices` — general Rust: borrowing, errors, clippy, docs.

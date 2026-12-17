@@ -2,7 +2,12 @@ import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
     lint: {
-        ignorePatterns: ['target/**'],
+        ignorePatterns: [
+            'target/**',
+            // The framework's skills, copied as they come: the script that finds its docs prints the path.
+            '.agents/skills/**',
+            '.claude/skills/**',
+        ],
         // No leftovers: debug output, TODO notes and silenced checks without a reason.
         rules: {
             'no-console': 'error',
@@ -24,7 +29,8 @@ export default defineConfig({
             // ts-rs writes the types the props use on one line each, and applications leave the file unformatted too.
             'tests/fixtures/generated/wayfinder/pages.ts',
             'tests/fixtures/route-urls.json',
-            '.agents/**',
+            '.agents/skills/**',
+            '.claude/skills/**',
             'skills-lock.json',
         ],
     },
