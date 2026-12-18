@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.4.2 – 2026-12-18
+
+### Documentation
+
+- The README is short: what the package does, a quick start, what happens when Laravel for Rust ships its own and its
+  status, with a note at the top that this is a community package, not made by Laravel. The reference moved to the
+  guide on docs.rs (`docs/guide.md`, the crate documentation), whose examples compile as doctests.
+- The crate metadata of both crates links the documentation and says it is a community package.
+  `laravel-rust-wayfinder-macros` is 0.2.3, with only this change.
+- The quick start first names what the package needs, with Laravel for Rust 0.4 and Rust 1.99, and its steps run in
+  the order shown.
+
 ## 0.4.1 – 2026-12-17
 
 ### Fixed

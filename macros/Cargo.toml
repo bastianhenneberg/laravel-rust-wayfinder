@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-wayfinder-macros"
-version = "0.2.2"
+version = "0.2.3"
 edition.workspace = true
 rust-version.workspace = true
 description = "The macros of laravel-rust-wayfinder: #[derive(Page)], #[derive(SharedProps)] and #[typescript]. Use them through that crate. Community package, not by Laravel."
