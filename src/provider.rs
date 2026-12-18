@@ -44,8 +44,8 @@ impl WayfinderServiceProvider {
 
     /// Also write `wayfinder/page-modules.ts`: a loader for each page the application renders,
     /// for Inertia's `resolve`. A build that leaves a page out, such as one without a Cargo
-    /// feature, then bundles neither it nor what only it imports. See "Pages of a build" in the
-    /// README.
+    /// feature, then bundles neither it nor what only it imports. See
+    /// [Pages of a build](crate#pages-of-a-build).
     #[must_use]
     pub fn with_page_modules(mut self) -> Self {
         self.page_modules.enabled = true;

@@ -1,6 +1,19 @@
-// docs.rs shows the README as the crate's page; its examples compile from docs/readme-examples.md instead, with what
-// they need around them.
-#![cfg_attr(not(doctest), doc = include_str!("../README.md"))]
+//! Typed TypeScript functions for the routes and Inertia page props of Laravel for Rust applications, in the style of
+//! Laravel Wayfinder: `wayfinder:generate` writes a function for each handler, so `update(user.id)` becomes
+//! `{ url: '/users/42', method: 'put' }`, and a type for the props of each page that `#[derive(Page)]` describes.
+//!
+//! This is a community package. It is not made, maintained or endorsed by Laravel.
+//!
+//! Early and moving with Laravel for Rust (0.x). A minor version can break your code; every break is listed in the
+//! [CHANGELOG] with the steps to upgrade. Security fixes go to the latest minor version: report a vulnerability
+//! privately as described in [SECURITY.md].
+//!
+//! [CHANGELOG]: https://github.com/bastianhenneberg/laravel-rust-wayfinder/blob/main/CHANGELOG.md
+//! [SECURITY.md]: https://github.com/bastianhenneberg/laravel-rust-wayfinder/blob/main/SECURITY.md
+//!
+//! The sections below set the package up step by step and then say what it generates, in detail.
+//!
+#![doc = include_str!("../docs/guide.md")]
 #![warn(
     missing_docs,
     missing_debug_implementations,

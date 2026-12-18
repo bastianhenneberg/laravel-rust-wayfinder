@@ -3,7 +3,8 @@ name = "laravel-rust-wayfinder"
 version = "0.4.1"
 edition.workspace = true
 rust-version.workspace = true
-description = "Typed TypeScript for the routes and Inertia page props of a Laravel for Rust application, in the style of Laravel Wayfinder."
+description = "Typed TypeScript for the routes and Inertia page props of a Laravel for Rust application, in the style of Laravel Wayfinder. Community package, not by Laravel."
+documentation = "https://docs.rs/laravel-rust-wayfinder"
 license.workspace = true
 repository.workspace = true
 readme = "README.md"
@@ -14,6 +15,7 @@ include = [
     "/resources/js/wayfinder.ts",
     "/Cargo.toml",
     "/README.md",
+    "/docs/guide.md",
     "/docs/readme-examples.md",
     "/LICENSE",
     "/CHANGELOG.md",
