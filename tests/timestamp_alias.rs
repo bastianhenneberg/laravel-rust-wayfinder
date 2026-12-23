@@ -34,7 +34,7 @@ publish = false
 
 [dependencies]
 laravel-rust-wayfinder = {{ path = {crate_dir:?} }}
-laravel-rust = {{ version = "0.4.0", default-features = false, features = ["inertia"] }}
+laravel-rust = {{ version = "0.5.0", default-features = false, features = ["inertia"] }}
 serde = {{ version = "1", features = ["derive"] }}
 ts-rs = "12"
 
