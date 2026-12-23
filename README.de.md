@@ -24,7 +24,7 @@ Das ist ein Community-Paket. Laravel stellt es nicht her, pflegt es nicht und be
 
 ## Schnellstart
 
-Laravel for Rust 0.4 · Rust 1.99. Du brauchst TypeScript im Frontend und `ts-rs` 12 für Seiten-Props; kein npm-Paket.
+Laravel for Rust 0.5 · Rust 1.99. Du brauchst TypeScript im Frontend und `ts-rs` 12 für Seiten-Props; kein npm-Paket.
 
 ```sh
 cargo add laravel-rust-wayfinder

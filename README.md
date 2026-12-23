@@ -24,7 +24,7 @@ This is a community package. It is not made, maintained or endorsed by Laravel.
 
 ## Quick start
 
-Laravel for Rust 0.4 · Rust 1.99. You need TypeScript in the frontend, and `ts-rs` 12 for page props; no npm package.
+Laravel for Rust 0.5 · Rust 1.99. You need TypeScript in the frontend, and `ts-rs` 12 for page props; no npm package.
 
 ```sh
 cargo add laravel-rust-wayfinder
