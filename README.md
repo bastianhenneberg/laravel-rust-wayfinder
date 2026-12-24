@@ -64,15 +64,22 @@ this package is an alternative. The draft may still change; as it stands, moving
 
 - **Remove this package's provider in the same step.** The draft's command is also called `wayfinder:generate`, and
   the framework lets a command registered later replace one of the same name without a warning.
-- **Delete the files this package generated**, `resources/js/actions` and its files in `resources/js/wayfinder`: the
-  draft writes to `resources/js/wayfinder` too, and its `serve` keeps that folder current on every start.
+- **Delete the files this package generated**, `resources/js/actions` and its files in `resources/js/wayfinder`. The
+  draft writes to `resources/js/wayfinder` too, on every start of its `serve` as well, and replaces only files that
+  begin with its own comment: at this package's `index.ts` its `wayfinder:generate` stops with an error, and the other
+  files would stay behind unnoticed.
 - **Change the imports.** The draft writes the functions to `@/wayfinder/http/handlers/…` instead of
   `@/actions/app/http/handlers/…`. The functions keep the same `{ url, method }` shape.
 - **Change the page structs and their pages.** The draft types page props and shared props with derives of its own.
   The struct per page stays, but a handler hands it to `inertia::render` with the component's name, and the page
-  imports its type from the handler's file instead of `PageProps` from `@/wayfinder/pages`.
-- **Change the calls with parameters and `mergeQuery`.** The draft's functions take a model, `show(post)`, where this
-  package's take a value, `show(post.slug)`, and its `mergeQuery` needs the URL to read from (`from`).
+  imports its type from the handler's file instead of `PageProps` from `@/wayfinder/pages`. The struct of the shared
+  props gets `#[wayfinder(shared)]`, and the middleware's `share` returns it with `into_props()`.
+- **Replace ts-rs.** The types the props use derive the draft's `Wayfinder` instead of `ts_rs::TS`. For a type of
+  another crate that has only `TS`, such as one behind the `typescript` feature of laravel-rust-api-tokens,
+  laravel-rust-permissions or laravel-rust-mcp-access, that crate has to follow first.
+- **Add `from` to `mergeQuery`.** The draft's takes the URL to read from. Calls with parameters stay: the draft's
+  functions take a value, `show(post.slug)`, an array or an object, as this package's do, and the model itself,
+  `show(post)`, besides.
 
 This package's CHANGELOG will say when the framework's version is released and what is left to do.
 

@@ -339,9 +339,9 @@ comes with a new minor version of this crate.
 
 The framework's own Wayfinder draft ([laravel/rust-framework#631](https://github.com/laravel/rust-framework/pull/631),
 open) types models, enums and form input with a `#[derive(Wayfinder)]` of its own, and since December 2026 page props
-and, with `#[wayfinder(shared)]`, shared props as well. The struct per page stays when an application moves to it, but
-not all around it: the draft renders the struct with `inertia::render` and the component's name, and a page imports
-its type from the handler's file instead of `PageProps` from `@/wayfinder/pages`.
+and, with `#[wayfinder(shared)]`, shared props as well. It doesn't use ts-rs. The struct per page stays when an
+application moves to it, but not all around it: the README lists
+[what changes](https://github.com/bastianhenneberg/laravel-rust-wayfinder#if-laravel-for-rust-ships-its-own).
 
 # Pages of a build
 

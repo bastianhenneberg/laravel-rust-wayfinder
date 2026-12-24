@@ -67,15 +67,21 @@ aus:
   `wayfinder:generate`, und das Framework lässt einen später registrierten Befehl einen gleichnamigen ohne Warnung
   ersetzen.
 - **Die Dateien löschen, die dieses Paket erzeugt hat**, `resources/js/actions` und seine Dateien in
-  `resources/js/wayfinder`: Der Entwurf schreibt ebenfalls nach `resources/js/wayfinder`, und sein `serve` hält den
-  Ordner bei jedem Start aktuell.
+  `resources/js/wayfinder`. Der Entwurf schreibt ebenfalls nach `resources/js/wayfinder`, auch bei jedem Start seines
+  `serve`, und ersetzt nur Dateien, die mit seinem eigenen Kommentar beginnen: An der `index.ts` dieses Pakets bricht
+  sein `wayfinder:generate` mit einem Fehler ab, und die übrigen Dateien blieben unbemerkt liegen.
 - **Die Imports ändern.** Der Entwurf schreibt die Funktionen nach `@/wayfinder/http/handlers/…` statt nach
   `@/actions/app/http/handlers/…`. Die Funktionen behalten die Form `{ url, method }`.
 - **Die Seiten-Structs und ihre Seiten ändern.** Der Entwurf typisiert Seiten-Props und geteilte Props mit eigenen
   Derives. Das Struct je Seite bleibt, aber ein Handler gibt es mit dem Namen der Komponente an `inertia::render`, und
-  die Seite importiert seinen Typ aus der Datei des Handlers statt `PageProps` aus `@/wayfinder/pages`.
-- **Die Aufrufe mit Parametern und `mergeQuery` ändern.** Die Funktionen des Entwurfs nehmen ein Modell, `show(post)`,
-  die dieses Pakets einen Wert, `show(post.slug)`, und sein `mergeQuery` braucht die URL, aus der es liest (`from`).
+  die Seite importiert seinen Typ aus der Datei des Handlers statt `PageProps` aus `@/wayfinder/pages`. Das Struct der
+  geteilten Props bekommt `#[wayfinder(shared)]`, und `share` in der Middleware gibt es mit `into_props()` zurück.
+- **ts-rs ersetzen.** Die Typen in den Props leiten `Wayfinder` des Entwurfs ab statt `ts_rs::TS`. Bei einem Typ aus
+  einem anderen Crate, der nur `TS` hat, etwa hinter dem Feature `typescript` von laravel-rust-api-tokens,
+  laravel-rust-permissions oder laravel-rust-mcp-access, muss zuerst dieses Crate nachziehen.
+- **`mergeQuery` um `from` ergänzen.** Das des Entwurfs braucht die URL, aus der es liest. Aufrufe mit Parametern
+  bleiben: Die Funktionen des Entwurfs nehmen wie die dieses Pakets einen Wert, `show(post.slug)`, ein Array oder ein
+  Objekt, und zusätzlich das Modell selbst, `show(post)`.
 
 Das CHANGELOG dieses Pakets wird sagen, wenn die Version des Frameworks erscheint und was dann noch zu tun ist.
 
