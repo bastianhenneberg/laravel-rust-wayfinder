@@ -34,7 +34,7 @@ publish = false
 
 [dependencies]
 laravel-rust-wayfinder = {{ path = {crate_dir:?} }}
-laravel-rust = {{ version = "0.5.0", default-features = false, features = ["inertia"] }}
+laravel-rust = {{ version = "*", default-features = false, features = ["inertia"] }}
 serde = {{ version = "1", features = ["derive"] }}
 ts-rs = "12"
 
@@ -43,6 +43,7 @@ ts-rs = "12"
         ),
     )
     .unwrap();
+    // The lock says which laravel-rust it is: this package's.
     fs::copy(crate_dir.join("Cargo.lock"), case_dir.join("Cargo.lock")).unwrap();
     fs::write(case_dir.join("src/lib.rs"), CASE).unwrap();
 

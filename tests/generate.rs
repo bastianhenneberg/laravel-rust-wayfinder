@@ -12,6 +12,7 @@
 )]
 
 use std::fs;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use laravel::Application;
@@ -496,7 +497,13 @@ async fn a_file_the_command_cant_read_is_an_error_not_a_file_of_yours() {
     let users = dir.path().join("resources/js/actions/generate/users.ts");
     fs::set_permissions(&users, fs::Permissions::from_mode(0o000)).unwrap();
     if fs::read(&users).is_ok() {
-        return; // As root, which reads every file.
+        // Past the harness's capture, so nobody takes the test for one that checked something.
+        writeln!(
+            std::io::stderr(),
+            "skipped a_file_the_command_cant_read_is_an_error_not_a_file_of_yours: root reads every file"
+        )
+        .unwrap();
+        return;
     }
 
     for command in ["wayfinder:generate", "wayfinder:generate --check"] {
