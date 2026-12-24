@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.5.1 – 2026-12-24
+
+### Documentation
+
+- The list of what changes when Laravel for Rust ships its own Wayfinder follows the draft as it is now
+  ([laravel/rust-framework#631](https://github.com/laravel/rust-framework/pull/631)): its `wayfinder:generate` stops
+  with an error at this package's `index.ts` until it is deleted; calls with a value, `show(post.slug)`, stay; and the
+  types of the props derive its `Wayfinder` instead of `ts_rs::TS`, also those of other crates.
+
+### Upgrading
+
+Nothing to change. The generated files stay the same.
+
 ## 0.5.0 – 2026-12-23
 
 The package runs on `laravel-rust` 0.5. Nothing else changes: the derives, the command and the TypeScript it writes
