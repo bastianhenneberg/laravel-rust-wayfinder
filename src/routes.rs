@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt::{self, Write as _};
+use std::str::FromStr;
 
 use laravel::routing::RouteInfo;
 
@@ -51,11 +52,11 @@ pub(crate) enum NotAPath {
     NoHandler,
 }
 
-impl TryFrom<&str> for HandlerPath {
-    type Error = NotAPath;
+impl FromStr for HandlerPath {
+    type Err = NotAPath;
 
     /// Rust's identifiers may be Unicode, as `grüße`: every one is a JavaScript identifier too.
-    fn try_from(handler: &str) -> Result<Self, NotAPath> {
+    fn from_str(handler: &str) -> Result<Self, NotAPath> {
         if handler.contains('<') {
             return Err(NotAPath::Generic);
         }
@@ -262,7 +263,7 @@ pub(crate) fn select<'a>(routes: impl IntoIterator<Item = &'a RouteInfo>, except
     let mut every_method = Vec::new();
 
     for &route in &routes {
-        match HandlerPath::try_from(route.handler.as_str()) {
+        match route.handler.parse::<HandlerPath>() {
             Err(NotAPath::NoHandler) => without_handler += 1,
             Err(NotAPath::Generic) => generic.push(&route.handler),
             Ok(_) if except.contains(&route.handler) => excepted += 1,
@@ -449,14 +450,14 @@ mod tests {
 
     #[test]
     fn only_functions_in_modules_are_paths() {
-        let path = HandlerPath::try_from("app::http::handlers::users::show").unwrap();
+        let path = "app::http::handlers::users::show".parse::<HandlerPath>().unwrap();
         assert_eq!(
             (path.module.join("/"), path.function.as_str()),
             ("app/http/handlers/users".to_owned(), "show")
         );
         assert_eq!(path.to_string(), "app::http::handlers::users::show");
 
-        let not_a_path = |handler| HandlerPath::try_from(handler).err();
+        let not_a_path = |handler: &str| handler.parse::<HandlerPath>().err();
         assert_eq!(
             not_a_path("app::routes::web::routes::{{closure}}"),
             Some(NotAPath::NoHandler)
@@ -473,7 +474,7 @@ mod tests {
 
     #[test]
     fn a_handler_with_a_unicode_name_is_a_path() {
-        let path = HandlerPath::try_from("app::grüße::zurück").unwrap();
+        let path = "app::grüße::zurück".parse::<HandlerPath>().unwrap();
         assert_eq!(
             (path.module, path.function),
             (vec!["app".to_owned(), "grüße".to_owned()], "zurück".to_owned())
@@ -481,7 +482,7 @@ mod tests {
         // A virama, a combining mark and a middle dot: in XID, but not alphanumeric.
         for handler in ["app::नमस्ते::दिखाओ", "app::marks::foo_\u{301}bar", "app::dots::a\u{b7}b"]
         {
-            assert!(HandlerPath::try_from(handler).is_ok(), "{handler}");
+            assert!(handler.parse::<HandlerPath>().is_ok(), "{handler}");
         }
     }
 
