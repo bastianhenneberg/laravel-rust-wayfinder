@@ -2072,7 +2072,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-wayfinder"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "icu_normalizer",
  "inventory",

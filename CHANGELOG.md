@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.6.0 – 2026-12-27
+
+The package runs on `laravel-rust` 0.7. The derives, the command and the TypeScript it writes stay the same, except for
+the names below. `laravel-rust-wayfinder-macros` doesn't depend on the framework and stays at 0.2.3.
+
+### Upgrading
+
+This release requires laravel-rust 0.7. Upgrade the application to laravel-rust 0.7 first, as its `docs/upgrade.md`
+describes, and raise this dependency to `0.6` in the same step: an application on laravel-rust 0.7 can't use a package
+built for 0.5.
+
+- **A few route parameters have another name.** Since 0.6 the framework makes the singular of a `resource` route by new
+  rules, and the generated functions name their parameters after the route: `caches` had `{cach}` and has `{cache}`,
+  `media` had `{media}` and has `{medium}`, `data` had `{datum}` and has `{data}`, `lenses` had `{lense}` and has
+  `{lens}`. Most names, such as those of `users`, `roles` and `categories`, stay.
+- Run `laravel wayfinder:generate` and look at the difference: without one of those routes there is none, and `--check`
+  stays green. With one, a call by name, `show({ cach: 1 })`, becomes `show({ cache: 1 })`, which the type check finds;
+  a call by position, `show(1)`, stays.
+- The package has no tables.
+
 ## 0.5.1 – 2026-12-24
 
 ### Documentation
